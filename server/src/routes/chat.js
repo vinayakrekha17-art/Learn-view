@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { completeAI } from "../lib/ai.js";
 import ChatSession from "../models/ChatSession.js";
+import RAGChatSession from "../models/RAGChatSession.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -21,7 +22,10 @@ router.get("/sessions", async (req, res) => {
 
 router.get("/sessions/:id", async (req, res) => {
   try {
-    const session = await ChatSession.findOne({ _id: req.params.id, userId: req.userId });
+    let session = await ChatSession.findOne({ _id: req.params.id, userId: req.userId });
+    if (!session) {
+      session = await RAGChatSession.findOne({ _id: req.params.id, userId: req.userId });
+    }
     if (!session) return res.status(404).json({ error: "Not found" });
     res.json({ session });
   } catch (e) {
@@ -71,8 +75,11 @@ router.post("/send", async (req, res) => {
     let session = null;
     if (sessionId) {
       session = await ChatSession.findOne({ _id: sessionId, userId: req.userId });
-      if (!session) return res.status(404).json({ error: "Session not found" });
-    } else {
+      if (!session) {
+        session = await RAGChatSession.findOne({ _id: sessionId, userId: req.userId });
+      }
+    }
+    if (!session) {
       const inferredTitle = message.trim().slice(0, 60);
       session = await ChatSession.create({ userId: req.userId, title: inferredTitle, messages: [] });
     }
@@ -87,7 +94,7 @@ router.post("/send", async (req, res) => {
 
     const reply = await completeAI({
       system:
-        "You are a helpful tutor for students. Give clear, accurate explanations. If unsure, say so. Keep answers focused and encouraging.",
+        "You are an expert academic and technical AI study tutor powered by Google Gemini. Provide clear, accurate, in-depth, and well-structured educational answers. Use clean Markdown with headers (###), bullet points, bold emphasis, and formatted code blocks (with language identifiers like ```python, ```java, ```sql, etc.) for programming questions. Answer follow-up questions contextually using the conversation history. Avoid repeating the same answer unnecessarily, avoid generic filler, and never invent fake book citations.",
       user: userPrompt,
     });
     session.messages.push({ role: "user", content: message, ts: new Date() });

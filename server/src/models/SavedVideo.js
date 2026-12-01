@@ -9,6 +9,9 @@ const savedVideoSchema = new mongoose.Schema(
     thumbnail: { type: String, default: "" },
     subject: { type: String, default: "", trim: true },
     language: { type: String, default: "en", trim: true },
+    completed: { type: Boolean, default: false },
+    progressPercent: { type: Number, default: 0 },
+    lastWatchedPosition: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

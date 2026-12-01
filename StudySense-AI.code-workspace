@@ -1,0 +1,24 @@
+{
+  "folders": [
+    {
+      "name": "StudySense AI (Root)",
+      "path": "."
+    },
+    {
+      "name": "Frontend Client (React)",
+      "path": "./client"
+    },
+    {
+      "name": "Backend Server (Node.js)",
+      "path": "./server"
+    }
+  ],
+  "settings": {
+    "editor.tabSize": 2,
+    "editor.formatOnSave": true,
+    "files.exclude": {
+      "**/.git": true,
+      "**/node_modules": false
+    }
+  }
+}

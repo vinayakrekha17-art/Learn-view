@@ -1,0 +1,1374 @@
+{
+  "users": [
+    {
+      "id": "demo_user_1",
+      "email": "demo@student.ai",
+      "passwordHash": "$2a$10$rsv7UoDQaggJYSzjoUHtdurdyryMZrKvrckufRDiV6wmG8BFu1KgW",
+      "name": "Demo Student",
+      "createdAt": "2026-10-05T18:15:25.503Z"
+    },
+    {
+      "id": "usr_1791225409944_e389",
+      "email": "student@test.com",
+      "passwordHash": "$2a$10$FUWt28xxhH0PwPxE4mXrneYtrOiRQxLEVDNOOpZljAdJwxR2j488a",
+      "name": "Vinay",
+      "createdAt": "2026-10-05T18:36:49.944Z"
+    },
+    {
+      "id": "usr_1791294408849_i4zr",
+      "email": "gavisidda@gmail.com",
+      "passwordHash": "$2a$10$y3fmbo9UqB494CJF3QUdN.zdicQ.2oQuR.LzQk2Y9vHkvJYLipW.y",
+      "name": "Gavisiddeshwara",
+      "createdAt": "2026-10-06T13:46:48.849Z"
+    },
+    {
+      "id": "usr_1791295406843_vqnz",
+      "email": "vinayakrekha2006@gmail.com",
+      "passwordHash": "$2a$10$7uo2EcO1WXI9PhM/NQ6lAep.f1Dzg6G5WLlK4f9EAZ/fCCO8BuFZm",
+      "name": "Vinayak Rekha",
+      "createdAt": "2026-10-06T14:03:26.843Z"
+    },
+    {
+      "id": "usr_1795070984435_1qtr",
+      "email": "test_1795070984339@university.edu",
+      "passwordHash": "$2a$10$2QKBAanR5D1GMKIwxyN2/uuleBuDlx389E0yV7oL.OcnifwUXkqVu",
+      "name": "Test Student",
+      "createdAt": "2026-11-19T06:49:44.435Z"
+    },
+    {
+      "id": "usr_1795071707616_eg01",
+      "email": "test_1795071707512@university.edu",
+      "passwordHash": "$2a$10$3biw9jCuoWEoDFp6eoBqFOpgx0D3Th37s3HrV6IiMH5xJQcgPVYTC",
+      "name": "Test Student",
+      "createdAt": "2026-11-19T07:01:47.616Z"
+    },
+    {
+      "id": "usr_1795072756075_qt65",
+      "email": "test_1795072755975@university.edu",
+      "passwordHash": "$2a$10$NWz.r/gLJ/qEJ8zNvMxS1up6WDHqpTUBpKSwKyKpO.gu9hsWiNKJ2",
+      "name": "Test Student",
+      "createdAt": "2026-11-19T07:19:16.075Z"
+    },
+    {
+      "id": "usr_1795096857739_iegk",
+      "email": "test_1795096857516@university.edu",
+      "passwordHash": "$2a$10$UV31Q9qSj2Wa2joKOX9KIuRjhIN6.s8b9cVeT.PaLdg17JG9djPaS",
+      "name": "Test Student",
+      "createdAt": "2026-11-19T14:00:57.739Z"
+    },
+    {
+      "id": "usr_1795101710026_gmql",
+      "email": "test_1795101709924@university.edu",
+      "passwordHash": "$2a$10$Jc9QMMtwHcLrqm8Wt7sX6O0NhDQ/vtszcAPztmFyhyPzyV3bN1AK2",
+      "name": "Test Student",
+      "createdAt": "2026-11-19T15:21:50.026Z"
+    },
+    {
+      "id": "usr_1795101800393_x6ik",
+      "email": "test_1795101800284@university.edu",
+      "passwordHash": "$2a$10$2DOIgbCLUWoVEcx7H2b5k.rY19gWspRLQ2WaNKeS4nH9h/HXIdvy2",
+      "name": "Test Student",
+      "createdAt": "2026-11-19T15:23:20.393Z"
+    },
+    {
+      "id": "usr_1795102903246_pwni",
+      "email": "test_1795102903167@university.edu",
+      "passwordHash": "$2a$10$0NG0dxlYnTCG8zI0Sc7rYuXFqKVmKJ/LPyy6bUMS6CqA9DFYgRsSS",
+      "name": "Test Student",
+      "createdAt": "2026-11-19T15:41:43.246Z"
+    },
+    {
+      "id": "usr_1795326991547_4ss5",
+      "email": "student_1795326991405@studysense.ai",
+      "passwordHash": "$2a$10$DjlCG4aoS2UKvnF6RdGBP.o0Wbl7Ex60eqaLznVOXwK33GQiD0mAy",
+      "name": "Test Student",
+      "createdAt": "2026-11-22T05:56:31.547Z"
+    },
+    {
+      "id": "usr_1795327064026_c8pp",
+      "email": "student_1795327063885@studysense.ai",
+      "passwordHash": "$2a$10$W/wvD2UmgXQYn4Gx3hohlOJBIpXP3kRxqsoqwiZHlaTMmUQ33tW3e",
+      "name": "Test Student",
+      "createdAt": "2026-11-22T05:57:44.026Z"
+    },
+    {
+      "id": "usr_1795327104037_zgge",
+      "email": "student_1795327103892@studysense.ai",
+      "passwordHash": "$2a$10$QH76HsY/qU.1eiYlHm59vOXhv4BMWLBl9Sp1x8IJVuQ8gS35vzQ/2",
+      "name": "Test Student",
+      "createdAt": "2026-11-22T05:58:24.037Z"
+    },
+    {
+      "id": "usr_1795329082082_2glg",
+      "email": "student_1795329081926@studysense.ai",
+      "passwordHash": "$2a$10$0n/v4DvX./uzEALz9unTN.PtLCRllLL3HnXSdCdjPCATzJTsUvVLm",
+      "name": "Test Student",
+      "createdAt": "2026-11-22T06:31:22.082Z"
+    },
+    {
+      "id": "usr_1795329648955_bdfl",
+      "email": "student_1795329648792@studysense.ai",
+      "passwordHash": "$2a$10$8jnS/JbRyzyw8uTy8x5xSOQwQRylJjPDp4tljv.ZoXPw3NTMkNes2",
+      "name": "Test Student",
+      "createdAt": "2026-11-22T06:40:48.955Z"
+    },
+    {
+      "id": "usr_1795332990551_fwln",
+      "email": "student_1795332990385@studysense.ai",
+      "passwordHash": "$2a$10$YUAi69T2QCYvLzbQ7T71HuMCshyQi1C.Tgsgs9oBDr44CFdoseOQi",
+      "name": "Test Student",
+      "createdAt": "2026-11-22T07:36:30.551Z"
+    },
+    {
+      "id": "usr_1795338359430_7xcb",
+      "email": "student_1795338359082@studysense.ai",
+      "passwordHash": "$2a$10$ij7rsDiieYNeMbiWUyx1nu/OujLhaTYtvvxBNWfync3RHPQ2K80A6",
+      "name": "Test Student",
+      "createdAt": "2026-11-22T09:05:59.430Z"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "sub_1",
+      "name": "Mathematics",
+      "color": "#3b82f6",
+      "targetDailyMinutes": 60,
+      "userId": null
+    },
+    {
+      "id": "sub_2",
+      "name": "Computer Science",
+      "color": "#6366f1",
+      "targetDailyMinutes": 90,
+      "userId": null
+    },
+    {
+      "id": "sub_3",
+      "name": "Physics",
+      "color": "#8b5cf6",
+      "targetDailyMinutes": 45,
+      "userId": null
+    },
+    {
+      "id": "sub_4",
+      "name": "Chemistry",
+      "color": "#06b6d4",
+      "targetDailyMinutes": 45,
+      "userId": null
+    },
+    {
+      "id": "sub_5",
+      "name": "General Study",
+      "color": "#22c55e",
+      "targetDailyMinutes": 60,
+      "userId": null
+    },
+    {
+      "id": "sub_1795329477968",
+      "userId": "user_e2e_1795329477960",
+      "name": "Computer Networks",
+      "color": "#243B80",
+      "targetDailyMinutes": 60
+    }
+  ],
+  "sessions": [
+    {
+      "id": "sess_1795338359783_3nta",
+      "userId": "usr_1795338359430_7xcb",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-11-22T09:05:59.761Z"
+    },
+    {
+      "id": "sess_1795338349156_uxfc",
+      "userId": "test_user_1795338348944",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T09:05:49.148Z"
+    },
+    {
+      "id": "sess_1795332990733_0bl6",
+      "userId": "usr_1795332990551_fwln",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-11-22T07:36:30.723Z"
+    },
+    {
+      "id": "sess_1795332978870_ktz3",
+      "userId": "test_user_1795332978600",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T07:36:18.861Z"
+    },
+    {
+      "id": "sess_1795329649156_s9iq",
+      "userId": "usr_1795329648955_bdfl",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-11-22T06:40:49.140Z"
+    },
+    {
+      "id": "sess_1795329638430_oe5q",
+      "userId": "test_user_1795329638373",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T06:40:38.428Z"
+    },
+    {
+      "id": "sess_1795329477974_ho3w",
+      "userId": {
+        "userId": "user_e2e_1795329477960",
+        "sessionId": null,
+        "finalActiveSeconds": 1800
+      },
+      "subject": "General Study",
+      "duration": 0,
+      "date": "2026-11-22T06:37:57.974Z"
+    },
+    {
+      "id": "sess_1795329082300_f1db",
+      "userId": "usr_1795329082082_2glg",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-11-22T06:31:22.282Z"
+    },
+    {
+      "id": "sess_1795329072595_ul9w",
+      "userId": "test_user_1795329072535",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T06:31:12.592Z"
+    },
+    {
+      "id": "sess_1795327104200_znjq",
+      "userId": "usr_1795327104037_zgge",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-11-22T05:58:24.183Z"
+    },
+    {
+      "id": "sess_1795327100720_8kaf",
+      "userId": "test_user_1795327100658",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T05:58:20.718Z"
+    },
+    {
+      "id": "sess_1795327064217_m1fq",
+      "userId": "usr_1795327064026_c8pp",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-11-22T05:57:44.200Z"
+    },
+    {
+      "id": "sess_1795326991724_05qh",
+      "userId": "usr_1795326991547_4ss5",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-11-22T05:56:31.706Z"
+    },
+    {
+      "id": "sess_1795326790547_cpgi",
+      "userId": "test_user_1795326790487",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T05:53:10.545Z"
+    },
+    {
+      "id": "sess_1795326772301_qbpf",
+      "userId": "test_user_1795326772235",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T05:52:52.299Z"
+    },
+    {
+      "id": "sess_1795326729610_40zf",
+      "userId": "test_user_1795326729552",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T05:52:09.608Z"
+    },
+    {
+      "id": "sess_1795326689024_ez1r",
+      "userId": "test_user_1795326688954",
+      "subject": "Computer Networks",
+      "duration": 1800,
+      "date": "2026-11-22T05:51:29.022Z"
+    },
+    {
+      "id": "sess_1791225434711_cbmi",
+      "userId": "demo_user_1",
+      "subject": "Computer Science",
+      "duration": 1500,
+      "date": "2026-10-05T18:37:14.711Z"
+    },
+    {
+      "id": "sess_1791225222275_6yf3",
+      "userId": "demo_user_1",
+      "subject": "Chemistry",
+      "duration": 5,
+      "date": "2026-10-05T18:33:42.275Z"
+    },
+    {
+      "id": "sess_1791225197598_vpmq",
+      "userId": "demo_user_1",
+      "subject": "Computer Science",
+      "duration": 3,
+      "date": "2026-10-05T18:33:17.598Z"
+    },
+    {
+      "id": "sess_1791225188002_etgy",
+      "userId": "demo_user_1",
+      "subject": "Mathematics",
+      "duration": 5,
+      "date": "2026-10-05T18:33:08.002Z"
+    },
+    {
+      "id": "sess_1791224876340_lowu",
+      "userId": "demo_user_1",
+      "subject": "Mathematics",
+      "duration": 3,
+      "date": "2026-10-05T18:27:56.340Z"
+    },
+    {
+      "id": "sess_1",
+      "userId": "demo_user_1",
+      "subject": "Mathematics",
+      "duration": 1800,
+      "date": "2026-10-05T18:15:25.504Z"
+    },
+    {
+      "id": "sess_2",
+      "userId": "demo_user_1",
+      "subject": "Computer Science",
+      "duration": 2700,
+      "date": "2026-10-04T18:15:25.504Z"
+    }
+  ],
+  "notes": [],
+  "quizAttempts": [
+    {
+      "id": "quiz_1795338359981_78f8",
+      "userId": "usr_1795338359430_7xcb",
+      "topic": "Java",
+      "total": 3,
+      "correct": 1,
+      "scorePercent": 33.33,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "question": "What is the foundational definition and operational scope of Java?",
+          "options": [
+            "A secondary peripheral anomaly that does not influence core behavior",
+            "An isolated procedural convention with no application beyond historical manuscripts",
+            "An arbitrary collection of unverified conjectures lacking empirical validation",
+            "The systematic principles, validated frameworks, and governing rules that define Java"
+          ],
+          "correctIndex": 3,
+          "selectedIndex": 3
+        },
+        {
+          "question": "When analyzing systems governed by Java, what is the critical initial step?",
+          "options": [
+            "Omitting extreme asymptotic states and edge-case exceptions",
+            "Formulating explicit boundary conditions, defining known parameters, and isolating the primary target variables",
+            "Immediately calculating intermediate values without verifying input constraints",
+            "Assuming all variables scale linearly regardless of domain restrictions"
+          ],
+          "correctIndex": 1,
+          "selectedIndex": 99
+        },
+        {
+          "question": "Which governing invariant must be preserved across transformations in Java?",
+          "options": [
+            "State consistency and conservation of fundamental properties across operational transitions",
+            "Complete independence from governing conservation or physical laws",
+            "Arbitrary fluctuations in dimensional units during intermediate phases",
+            "Irreversible corruption of baseline input invariants"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 99
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-11-22T09:05:59.981Z",
+      "updatedAt": "2026-11-22T09:05:59.981Z"
+    },
+    {
+      "id": "quiz_1795332990826_4alm",
+      "userId": "usr_1795332990551_fwln",
+      "topic": "Java",
+      "total": 3,
+      "correct": 1,
+      "scorePercent": 33.33,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "question": "What is the foundational definition and operational scope of Java?",
+          "options": [
+            "A secondary peripheral anomaly that does not influence core behavior",
+            "An isolated procedural convention with no application beyond historical manuscripts",
+            "The systematic principles, validated frameworks, and governing rules that define Java",
+            "An arbitrary collection of unverified conjectures lacking empirical validation"
+          ],
+          "correctIndex": 2,
+          "selectedIndex": 2
+        },
+        {
+          "question": "When analyzing systems governed by Java, what is the critical initial step?",
+          "options": [
+            "Omitting extreme asymptotic states and edge-case exceptions",
+            "Assuming all variables scale linearly regardless of domain restrictions",
+            "Immediately calculating intermediate values without verifying input constraints",
+            "Formulating explicit boundary conditions, defining known parameters, and isolating the primary target variables"
+          ],
+          "correctIndex": 3,
+          "selectedIndex": 99
+        },
+        {
+          "question": "Which governing invariant must be preserved across transformations in Java?",
+          "options": [
+            "Irreversible corruption of baseline input invariants",
+            "Arbitrary fluctuations in dimensional units during intermediate phases",
+            "State consistency and conservation of fundamental properties across operational transitions",
+            "Complete independence from governing conservation or physical laws"
+          ],
+          "correctIndex": 2,
+          "selectedIndex": 99
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-11-22T07:36:30.826Z",
+      "updatedAt": "2026-11-22T07:36:30.826Z"
+    },
+    {
+      "id": "quiz_1795329649263_0e8z",
+      "userId": "usr_1795329648955_bdfl",
+      "topic": "Java",
+      "total": 3,
+      "correct": 1,
+      "scorePercent": 33.33,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "question": "What is the foundational definition and operational scope of Java?",
+          "options": [
+            "An arbitrary collection of unverified conjectures lacking empirical validation",
+            "A secondary peripheral anomaly that does not influence core behavior",
+            "The systematic principles, validated frameworks, and governing rules that define Java",
+            "An isolated procedural convention with no application beyond historical manuscripts"
+          ],
+          "correctIndex": 2,
+          "selectedIndex": 2
+        },
+        {
+          "question": "When analyzing systems governed by Java, what is the critical initial step?",
+          "options": [
+            "Formulating explicit boundary conditions, defining known parameters, and isolating the primary target variables",
+            "Assuming all variables scale linearly regardless of domain restrictions",
+            "Immediately calculating intermediate values without verifying input constraints",
+            "Omitting extreme asymptotic states and edge-case exceptions"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 99
+        },
+        {
+          "question": "Which governing invariant must be preserved across transformations in Java?",
+          "options": [
+            "Complete independence from governing conservation or physical laws",
+            "Irreversible corruption of baseline input invariants",
+            "Arbitrary fluctuations in dimensional units during intermediate phases",
+            "State consistency and conservation of fundamental properties across operational transitions"
+          ],
+          "correctIndex": 3,
+          "selectedIndex": 99
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-11-22T06:40:49.263Z",
+      "updatedAt": "2026-11-22T06:40:49.263Z"
+    },
+    {
+      "id": "quiz_1795329082407_ycf7",
+      "userId": "usr_1795329082082_2glg",
+      "topic": "Java",
+      "total": 3,
+      "correct": 1,
+      "scorePercent": 33.33,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "question": "What is the foundational definition and operational scope of Java?",
+          "options": [
+            "A secondary peripheral anomaly that does not influence core behavior",
+            "An arbitrary collection of unverified conjectures lacking empirical validation",
+            "The systematic principles, validated frameworks, and governing rules that define Java",
+            "An isolated procedural convention with no application beyond historical manuscripts"
+          ],
+          "correctIndex": 2,
+          "selectedIndex": 2
+        },
+        {
+          "question": "When analyzing systems governed by Java, what is the critical initial step?",
+          "options": [
+            "Formulating explicit boundary conditions, defining known parameters, and isolating the primary target variables",
+            "Immediately calculating intermediate values without verifying input constraints",
+            "Assuming all variables scale linearly regardless of domain restrictions",
+            "Omitting extreme asymptotic states and edge-case exceptions"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 99
+        },
+        {
+          "question": "Which governing invariant must be preserved across transformations in Java?",
+          "options": [
+            "State consistency and conservation of fundamental properties across operational transitions",
+            "Irreversible corruption of baseline input invariants",
+            "Complete independence from governing conservation or physical laws",
+            "Arbitrary fluctuations in dimensional units during intermediate phases"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 99
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-11-22T06:31:22.407Z",
+      "updatedAt": "2026-11-22T06:31:22.407Z"
+    },
+    {
+      "id": "quiz_1795327104293_phfb",
+      "userId": "usr_1795327104037_zgge",
+      "topic": "Java",
+      "total": 3,
+      "correct": 1,
+      "scorePercent": 33.33,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "question": "What is the foundational definition and operational scope of Java?",
+          "options": [
+            "An isolated procedural convention with no application beyond historical manuscripts",
+            "An arbitrary collection of unverified conjectures lacking empirical validation",
+            "A secondary peripheral anomaly that does not influence core behavior",
+            "The systematic principles, validated frameworks, and governing rules that define Java"
+          ],
+          "correctIndex": 3,
+          "selectedIndex": 3
+        },
+        {
+          "question": "When analyzing systems governed by Java, what is the critical initial step?",
+          "options": [
+            "Formulating explicit boundary conditions, defining known parameters, and isolating the primary target variables",
+            "Immediately calculating intermediate values without verifying input constraints",
+            "Assuming all variables scale linearly regardless of domain restrictions",
+            "Omitting extreme asymptotic states and edge-case exceptions"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 99
+        },
+        {
+          "question": "Which governing invariant must be preserved across transformations in Java?",
+          "options": [
+            "State consistency and conservation of fundamental properties across operational transitions",
+            "Arbitrary fluctuations in dimensional units during intermediate phases",
+            "Irreversible corruption of baseline input invariants",
+            "Complete independence from governing conservation or physical laws"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 99
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-11-22T05:58:24.293Z",
+      "updatedAt": "2026-11-22T05:58:24.293Z"
+    },
+    {
+      "id": "quiz_1795327064309_2tlq",
+      "userId": "usr_1795327064026_c8pp",
+      "topic": "Java",
+      "total": 3,
+      "correct": 1,
+      "scorePercent": 33.33,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "question": "What is the foundational definition and operational scope of Java?",
+          "options": [
+            "The systematic principles, validated frameworks, and governing rules that define Java",
+            "An arbitrary collection of unverified conjectures lacking empirical validation",
+            "An isolated procedural convention with no application beyond historical manuscripts",
+            "A secondary peripheral anomaly that does not influence core behavior"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 0
+        },
+        {
+          "question": "When analyzing systems governed by Java, what is the critical initial step?",
+          "options": [
+            "Formulating explicit boundary conditions, defining known parameters, and isolating the primary target variables",
+            "Immediately calculating intermediate values without verifying input constraints",
+            "Omitting extreme asymptotic states and edge-case exceptions",
+            "Assuming all variables scale linearly regardless of domain restrictions"
+          ],
+          "correctIndex": 0,
+          "selectedIndex": 99
+        },
+        {
+          "question": "Which governing invariant must be preserved across transformations in Java?",
+          "options": [
+            "Irreversible corruption of baseline input invariants",
+            "Arbitrary fluctuations in dimensional units during intermediate phases",
+            "State consistency and conservation of fundamental properties across operational transitions",
+            "Complete independence from governing conservation or physical laws"
+          ],
+          "correctIndex": 2,
+          "selectedIndex": 99
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-11-22T05:57:44.309Z",
+      "updatedAt": "2026-11-22T05:57:44.309Z"
+    },
+    {
+      "id": "quiz_1",
+      "userId": "demo_user_1",
+      "topic": "Computer Science Basics",
+      "total": 5,
+      "correct": 4,
+      "durationSec": 120,
+      "createdAt": "2026-10-05T18:15:25.504Z"
+    }
+  ],
+  "settings": {
+    "dailyGoalHours": 5
+  },
+  "savedVideos": [],
+  "chatSessions": [
+    {
+      "id": "chat_1792300712556_zxhx",
+      "userId": "guest_user",
+      "title": "New Chat",
+      "messages": [],
+      "createdAt": "2026-10-18T05:18:32.556Z",
+      "updatedAt": "2026-10-18T05:18:32.556Z"
+    },
+    {
+      "id": "chat_1792300712133_hr5s",
+      "userId": "guest_user",
+      "title": "New Chat",
+      "messages": [],
+      "createdAt": "2026-10-18T05:18:32.133Z",
+      "updatedAt": "2026-10-18T05:18:32.133Z"
+    },
+    {
+      "id": "chat_1792300710366_cohh",
+      "userId": "guest_user",
+      "title": "New Chat",
+      "messages": [],
+      "createdAt": "2026-10-18T05:18:30.366Z",
+      "updatedAt": "2026-10-18T05:18:30.366Z"
+    },
+    {
+      "id": "chat_1792300702007_rzf4",
+      "userId": "guest_user",
+      "title": "New Chat",
+      "messages": [],
+      "createdAt": "2026-10-18T05:18:22.007Z",
+      "updatedAt": "2026-10-18T05:18:22.007Z"
+    },
+    {
+      "id": "chat_1791294456103_ajyo",
+      "userId": "usr_1791294408849_i4zr",
+      "title": "HI",
+      "messages": [
+        {
+          "role": "user",
+          "content": "HI",
+          "ts": "2026-10-06T13:47:36.276Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 HI — Comprehensive Academic Derivation\n\n**Subject**: Mathematics & Calculus | **Level**: University / Advanced\n\n---\n\n### 📐 Governing Principles & Formal Definition\nIn **Mathematics & Calculus**, solving problems related to **HI** requires establishing the mathematical relation between input parameters and target output states:\n1. **Governing State Relation**:\n   $$F(x_1, x_2, \\dots, x_n) = 0 \\quad \\text{subject to domain constraints } x_i \\in \\mathbb{R}$$\n2. **Conservation & Boundary Invariants**:\n   Identify whether energy, mass, momentum, charge, or probability totals are conserved across transformations.\n\n---\n\n### 📝 Step-by-Step Analytical Execution\n1. **Parameter Isolation**:\n   Identify the known quantities and translate problem constraints into explicit symbolic equations.\n2. **Algebraic Substitution & Reduction**:\n   Solve for the primary unknown by eliminating dependent variables.\n3. **Dimensional & Boundary Verification**:\n   Verify physical dimensions and test asymptotic edge cases ($x \\to 0$ and $x \\to \\infty$).\n\n---\n\n### 🏁 Final Analytical Formulation\nThe rigorous solution satisfies the boundary relations of **Mathematics & Calculus**, providing exact analytical validity without approximations.\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- Always write explicit units on all physical and computational quantities.\n- Check domain restrictions (e.g. non-zero denominators, non-negative square roots).",
+          "ts": "2026-10-06T13:47:36.279Z",
+          "bookmarked": false
+        },
+        {
+          "role": "user",
+          "content": "AB=BC",
+          "ts": "2026-10-06T13:47:48.772Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 AB=BC — Comprehensive Academic Derivation\n\n**Subject**: Mathematics & Calculus | **Level**: University / Advanced\n\n---\n\n### 📐 Governing Principles & Formal Definition\nIn **Mathematics & Calculus**, solving problems related to **AB=BC** requires establishing the mathematical relation between input parameters and target output states:\n1. **Governing State Relation**:\n   $$F(x_1, x_2, \\dots, x_n) = 0 \\quad \\text{subject to domain constraints } x_i \\in \\mathbb{R}$$\n2. **Conservation & Boundary Invariants**:\n   Identify whether energy, mass, momentum, charge, or probability totals are conserved across transformations.\n\n---\n\n### 📝 Step-by-Step Analytical Execution\n1. **Parameter Isolation**:\n   Identify the known quantities and translate problem constraints into explicit symbolic equations.\n2. **Algebraic Substitution & Reduction**:\n   Solve for the primary unknown by eliminating dependent variables.\n3. **Dimensional & Boundary Verification**:\n   Verify physical dimensions and test asymptotic edge cases ($x \\to 0$ and $x \\to \\infty$).\n\n---\n\n### 🏁 Final Analytical Formulation\nThe rigorous solution satisfies the boundary relations of **Mathematics & Calculus**, providing exact analytical validity without approximations.\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- Always write explicit units on all physical and computational quantities.\n- Check domain restrictions (e.g. non-zero denominators, non-negative square roots).",
+          "ts": "2026-10-06T13:47:48.775Z",
+          "bookmarked": false
+        }
+      ],
+      "createdAt": "2026-10-06T13:47:36.103Z",
+      "updatedAt": "2026-10-06T13:47:48.775Z"
+    },
+    {
+      "id": "chat_1791229358926_isu4",
+      "userId": "demo_user_1",
+      "title": "Subject: Mathematics & Calculus\nLevel: University / Advanced",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Subject: Mathematics & Calculus\nLevel: University / Advanced\nProblem: Solve 3x - 7 = 20",
+          "ts": "2026-10-05T19:42:38.929Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 Socratic Intuition & Approach\nTo isolate the unknown variable $x$ in the linear equation:\n$$3x - 7 = 20$$\nWe apply inverse algebraic operations: first subtracting the constant term from both sides, then dividing by the coefficient of $x$.\n\n---\n\n### 📐 Governing Equations & Core Theorems\n- **Additive Inverse Property**: If $A + B = C$, then $A = C - B$.\n- **Multiplicative Inverse Property**: If $a \\cdot x = D$, then $x = \\frac{D}{a}$ (for $a \\neq 0$).\n\n---\n\n### 📝 Complete Step-by-Step Derivation\n1. **Given Equation**:\n   $$3x - 7 = 20$$\n2. **Isolate Variable Term**:\n   Subtract $-7$$ from both sides:\n   $$3x = 20 - (-7) = 27$$\n3. **Solve for $x$**:\n   Divide both sides by the leading coefficient $3$$:\n   $$x = \\frac{27}{3} = 9$$\n\n---\n\n### 🏁 Final Exact Answer\n$$\\mathbf{x = 9}$$\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- **Verification by Substitution**:\n  $$\\text{LHS} = 3(9) + (-7) = 20 = \\text{RHS} \\quad (\\checkmark)$$\n- Watch out for sign errors when subtracting negative numbers!",
+          "ts": "2026-10-05T19:42:38.931Z",
+          "bookmarked": false
+        },
+        {
+          "role": "user",
+          "content": "hi",
+          "ts": "2026-10-05T20:05:43.846Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 hi — Comprehensive Academic Derivation\n\n**Subject**: Mathematics & Calculus | **Level**: University / Advanced\n\n---\n\n### 📐 Governing Principles & Formal Definition\nIn **Mathematics & Calculus**, solving problems related to **hi** requires establishing the mathematical relation between input parameters and target output states:\n1. **Governing State Relation**:\n   $$F(x_1, x_2, \\dots, x_n) = 0 \\quad \\text{subject to domain constraints } x_i \\in \\mathbb{R}$$\n2. **Conservation & Boundary Invariants**:\n   Identify whether energy, mass, momentum, charge, or probability totals are conserved across transformations.\n\n---\n\n### 📝 Step-by-Step Analytical Execution\n1. **Parameter Isolation**:\n   Identify the known quantities and translate problem constraints into explicit symbolic equations.\n2. **Algebraic Substitution & Reduction**:\n   Solve for the primary unknown by eliminating dependent variables.\n3. **Dimensional & Boundary Verification**:\n   Verify physical dimensions and test asymptotic edge cases ($x \\to 0$ and $x \\to \\infty$).\n\n---\n\n### 🏁 Final Analytical Formulation\nThe rigorous solution satisfies the boundary relations of **Mathematics & Calculus**, providing exact analytical validity without approximations.\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- Always write explicit units on all physical and computational quantities.\n- Check domain restrictions (e.g. non-zero denominators, non-negative square roots).",
+          "ts": "2026-10-05T20:05:43.848Z",
+          "bookmarked": false
+        }
+      ],
+      "createdAt": "2026-10-05T19:42:38.926Z",
+      "updatedAt": "2026-10-05T20:05:43.848Z"
+    },
+    {
+      "id": "chat_1791229049893_lc7h",
+      "userId": "demo_user_1",
+      "title": "Solve x^2 - 5x + 6 = 0",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Solve x^2 - 5x + 6 = 0",
+          "ts": "2026-10-05T19:37:29.895Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 Socratic Intuition & Approach\nTo solve the quadratic equation:\n$$1x^2 + (-5)x + (6) = 0$$\nWe determine the discriminant $\\Delta = b^2 - 4ac$ to identify the nature of the roots, then apply the Quadratic Formula.\n\n---\n\n### 📐 Governing Equations & Core Theorems\n1. **Standard Form**: $a x^2 + b x + c = 0$ with coefficients $a = 1, \\; b = -5, \\; c = 6$.\n2. **Discriminant Formula**:\n   $$\\Delta = b^2 - 4ac$$\n   - $\\Delta > 0$: Two distinct real roots.\n   - $\\Delta = 0$: Exactly one repeated real root.\n   - $\\Delta < 0$: Complex conjugate roots.\n3. **Quadratic Formula**:\n   $x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}$$\n\n---\n\n### 📝 Complete Step-by-Step Derivation\n1. **Compute the Discriminant**:\n   $$\\Delta = (-5)^2 - 4(1)(6) = 25 - (24) = 1$$\n2. **Evaluate the Roots**:\n   $x = \\frac{-(-5) \\pm \\sqrt{1}}{2(1)}$$\n3. **Factored Form**:\n   $$(x - 3)(x - 2) = 0$$\n\n---\n\n### 🏁 Final Exact Answer\n$$\\mathbf{x_1 = 3, \\quad x_2 = 2}$$\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- **Vieta's Formulas Verification**:\n  - Sum of roots: $r_1 + r_2 = -\\frac{b}{a} = -\\frac{-5}{1} = 5.000$.\n  - Product of roots: $r_1 \\cdot r_2 = \\frac{c}{a} = \\frac{6}{1} = 6.000$.\n  - Both conditions verify the derived solution!",
+          "ts": "2026-10-05T19:37:29.896Z",
+          "bookmarked": false
+        }
+      ],
+      "createdAt": "2026-10-05T19:37:29.893Z",
+      "updatedAt": "2026-10-05T19:37:29.896Z"
+    },
+    {
+      "id": "chat_1791229028060_hos2",
+      "userId": "demo_user_1",
+      "title": "Solve 2x + 5 = 15",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Solve 2x + 5 = 15",
+          "ts": "2026-10-05T19:37:08.062Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 Socratic Intuition & Approach\nTo isolate the unknown variable $x$ in the linear equation:\n$$2x + 5 = 15$$\nWe apply inverse algebraic operations: first subtracting the constant term from both sides, then dividing by the coefficient of $x$.\n\n---\n\n### 📐 Governing Equations & Core Theorems\n- **Additive Inverse Property**: If $A + B = C$, then $A = C - B$.\n- **Multiplicative Inverse Property**: If $a \\cdot x = D$, then $x = \\frac{D}{a}$ (for $a \\neq 0$).\n\n---\n\n### 📝 Complete Step-by-Step Derivation\n1. **Given Equation**:\n   $$2x + 5 = 15$$\n2. **Isolate Variable Term**:\n   Subtract $5$$ from both sides:\n   $$2x = 15 - (5) = 10$$\n3. **Solve for $x$**:\n   Divide both sides by the leading coefficient $2$$:\n   $$x = \\frac{10}{2} = 5$$\n\n---\n\n### 🏁 Final Exact Answer\n$$\\mathbf{x = 5}$$\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- **Verification by Substitution**:\n  $$\\text{LHS} = 2(5) + (5) = 15 = \\text{RHS} \\quad (\\checkmark)$$\n- Watch out for sign errors when subtracting negative numbers!",
+          "ts": "2026-10-05T19:37:08.063Z",
+          "bookmarked": false
+        }
+      ],
+      "createdAt": "2026-10-05T19:37:08.060Z",
+      "updatedAt": "2026-10-05T19:37:08.063Z"
+    },
+    {
+      "id": "chat_1791229018245_c3ze",
+      "userId": "demo_user_1",
+      "title": "Subject: Mathematics & Calculus\nLevel: University / Advanced",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Subject: Mathematics & Calculus\nLevel: University / Advanced\nProblem: Find the derivative of x^2 + 5x",
+          "ts": "2026-10-05T19:36:58.260Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 Socratic Intuition & Approach\nTo find the derivative of $$f(x) = x^2 + 5x$$, identify the structural components of the function. We apply differential calculus rules term-by-term.\n\n---\n\n### 📐 Governing Equations & Core Theorems\n- **Power Rule**: $\\frac{d}{dx}[x^n] = n x^{n-1}$\n- **Sum/Difference Rule**: $\\frac{d}{dx}[f(x) \\pm g(x)] = f'(x) \\pm g'(x)$\n- **Chain Rule**: $\\frac{d}{dx}[f(g(x))] = f'(g(x)) \\cdot g'(x)$\n\n---\n\n### 📝 Complete Step-by-Step Derivation\n1. **Define the target function**:\n   $$f(x) = x^2 + 5x$$\n2. **Execute Symbolic Differentiation**:\n   Differentiating with respect to $x$:\n   $$\\frac{d}{dx}\\left(x^2 + 5x\\right) = 2 * x + 5$$\n3. **Factor & Simplify**:\n   Grouping common factors and combining like algebraic terms:\n   $$f'(x) = 2 * x + 5$$\n\n---\n\n### 🏁 Final Exact Answer\n$$\\mathbf{f'(x) = 2 * x + 5}$$\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- Forgetting the Product Rule and simply multiplying separate derivatives.\n- Remember sign changes for trigonometric derivatives: $\\frac{d}{dx}[\\cos(x)] = -\\sin(x)$.\n- **Verification**: At $x = 0$ or $x = 1$, check that the rate of change is finite and continuous.",
+          "ts": "2026-10-05T19:36:58.261Z",
+          "bookmarked": false
+        }
+      ],
+      "createdAt": "2026-10-05T19:36:58.245Z",
+      "updatedAt": "2026-10-05T19:36:58.261Z"
+    },
+    {
+      "id": "chat_1791228970271_9ykm",
+      "userId": "demo_user_1",
+      "title": "Subject: Mathematics & Calculus\nLevel: University / Advanced",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Subject: Mathematics & Calculus\nLevel: University / Advanced\nProblem: Find the derivative of x^2 + 5x",
+          "ts": "2026-10-05T19:36:10.304Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 Socratic Intuition & Approach\nTo find the derivative of $$f(x) = x^2 + 5x$$, identify the structural components of the function. We apply differential calculus rules term-by-term.\n\n---\n\n### 📐 Governing Equations & Core Theorems\n- **Power Rule**: $\\frac{d}{dx}[x^n] = n x^{n-1}$\n- **Sum/Difference Rule**: $\\frac{d}{dx}[f(x) \\pm g(x)] = f'(x) \\pm g'(x)$\n- **Chain Rule**: $\\frac{d}{dx}[f(g(x))] = f'(g(x)) \\cdot g'(x)$\n\n---\n\n### 📝 Complete Step-by-Step Derivation\n1. **Define the target function**:\n   $$f(x) = x^2 + 5x$$\n2. **Execute Symbolic Differentiation**:\n   Differentiating with respect to $x$:\n   $$\\frac{d}{dx}\\left(x^2 + 5x\\right) = 2 * x + 5$$\n3. **Factor & Simplify**:\n   Grouping common factors and combining like algebraic terms:\n   $$f'(x) = 2 * x + 5$$\n\n---\n\n### 🏁 Final Exact Answer\n$$\\mathbf{f'(x) = 2 * x + 5}$$\n\n---\n\n### ⚠️ Common Exam Pitfalls & Verification\n- Forgetting the Product Rule and simply multiplying separate derivatives.\n- Remember sign changes for trigonometric derivatives: $\\frac{d}{dx}[\\cos(x)] = -\\sin(x)$.\n- **Verification**: At $x = 0$ or $x = 1$, check that the rate of change is finite and continuous.",
+          "ts": "2026-10-05T19:36:10.306Z",
+          "bookmarked": false
+        }
+      ],
+      "createdAt": "2026-10-05T19:36:10.271Z",
+      "updatedAt": "2026-10-05T19:36:10.306Z"
+    },
+    {
+      "id": "chat_1791228739149_f8bf",
+      "userId": "demo_user_1",
+      "title": "Subject: Mathematics & Calculus\nLevel: University / Advanced",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Subject: Mathematics & Calculus\nLevel: University / Advanced\nProblem: Find the derivative of x^2 + 5x",
+          "ts": "2026-10-05T19:32:19.151Z",
+          "bookmarked": false
+        },
+        {
+          "role": "assistant",
+          "content": "### 💡 Subject: Mathematics & Calculus\nLevel: University / Advanced\nProblem:  — Core Concept & Analysis\n\n#### 📐 Foundational Principles & Formulation\nIn scientific analysis, **Subject: Mathematics & Calculus\nLevel: University / Advanced\nProblem: ** is understood through governing relationships between state variables:\n1. **Governing Law**:\n   Every state transformation satisfies boundary conditions and conservation laws across the domain:\n   $$F(x_1, x_2, \\dots, x_n) = 0$$\n2. **Key Variables**:\n   Distinguish between independent inputs (parameters) and dependent observable outputs.\n\n#### 📝 Step-by-Step Breakdown:\n1. **Problem Formulation**:\n   Translate the physical or conceptual question into explicit mathematical or algorithmic constraints.\n2. **Algebraic / Logical Derivation**:\n   Solve for the target unknown by isolating variables and applying standard transformation rules.\n3. **Boundary Verification**:\n   Test edge cases (e.g. as variables approach $0$ or $\\infty$) to ensure mathematical stability.\n\n#### ⚠️ Common Student Mistakes:\n- Skipping boundary condition verification.\n- Overlooking dimensional units or coordinate conventions.",
+          "ts": "2026-10-05T19:32:19.152Z",
+          "bookmarked": false
+        }
+      ],
+      "createdAt": "2026-10-05T19:32:19.149Z",
+      "updatedAt": "2026-10-05T19:32:19.152Z"
+    }
+  ],
+  "flashcards": [],
+  "passwordResets": [
+    {
+      "id": "pr_1795070984453_rm7l",
+      "userId": "demo_user_1",
+      "email": "undefined",
+      "tokenHash": "c7238aa12b6ca2951f0c582ba78f2e36780d01ff9e4f3e046479aa7c5054565f",
+      "expiresAt": "2026-11-19T07:49:44.453Z",
+      "usedAt": "2026-11-19T06:49:44.454Z",
+      "createdAt": "2026-11-19T06:49:44.453Z"
+    },
+    {
+      "id": "pr_1795071707623_ialg",
+      "userId": "demo_user_1",
+      "email": "undefined",
+      "tokenHash": "eba9c5c5222e4fba610677593b52d25d86978c0ef73a373f6136b02b7c3e132f",
+      "expiresAt": "2026-11-19T08:01:47.623Z",
+      "usedAt": "2026-11-19T07:01:47.625Z",
+      "createdAt": "2026-11-19T07:01:47.623Z"
+    },
+    {
+      "id": "pr_1795072756080_x5g3",
+      "userId": "demo_user_1",
+      "email": "undefined",
+      "tokenHash": "fe94d18573c69dca19924322ac23c02f02d72073da6a3251f9192ab30ee6b81f",
+      "expiresAt": "2026-11-19T08:19:16.080Z",
+      "usedAt": "2026-11-19T07:19:16.082Z",
+      "createdAt": "2026-11-19T07:19:16.080Z"
+    },
+    {
+      "id": "pr_1795096857769_wd2u",
+      "userId": "demo_user_1",
+      "email": "undefined",
+      "tokenHash": "a2f8b134f351bf164f8e74dc05ed036bb6fa8621d514b17bc0b8776fc98e7c5c",
+      "expiresAt": "2026-11-19T15:00:57.768Z",
+      "usedAt": "2026-11-19T14:00:57.773Z",
+      "createdAt": "2026-11-19T14:00:57.769Z"
+    },
+    {
+      "id": "pr_1795101710031_nmn6",
+      "userId": "demo_user_1",
+      "email": "undefined",
+      "tokenHash": "c539a7ed63b2f73dbb2da5db0672e063a8b55f7e47105022b85b761498bca8ae",
+      "expiresAt": "2026-11-19T16:21:50.031Z",
+      "usedAt": "2026-11-19T15:21:50.033Z",
+      "createdAt": "2026-11-19T15:21:50.031Z"
+    },
+    {
+      "id": "pr_1795101800398_xi3q",
+      "userId": "demo_user_1",
+      "email": "undefined",
+      "tokenHash": "5214ca9d147bd94b44c15087a7ce5a95e1bf49e7337b5bc312c2cda5c899d22a",
+      "expiresAt": "2026-11-19T16:23:20.398Z",
+      "usedAt": "2026-11-19T15:23:20.400Z",
+      "createdAt": "2026-11-19T15:23:20.398Z"
+    },
+    {
+      "id": "pr_1795102903251_s5df",
+      "userId": "demo_user_1",
+      "email": "undefined",
+      "tokenHash": "379713b4ea9d747c2b75ff5f4272ddbec660e9695b0b74c28dce697308ab2b97",
+      "expiresAt": "2026-11-19T16:41:43.250Z",
+      "usedAt": "2026-11-19T15:41:43.251Z",
+      "createdAt": "2026-11-19T15:41:43.251Z"
+    }
+  ],
+  "activeStudySessions": [
+    {
+      "id": "sess_act_1795338359715_qhpr",
+      "userId": "usr_1795338359430_7xcb",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T09:05:59.761Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T09:05:59.783Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-11-22T09:05:59.715Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795338349148_zk0z",
+      "userId": "test_user_1795338348944",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T09:05:49.148Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T09:05:49.156Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T09:05:49.148Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795338349127_u0th",
+      "userId": "test_user_1795338348944",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T09:05:49.143Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T09:05:49.148Z",
+      "notes": "",
+      "date": "2026-11-22T09:05:49.127Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795332990703_vige",
+      "userId": "usr_1795332990551_fwln",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T07:36:30.723Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T07:36:30.733Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-11-22T07:36:30.703Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795332978861_83yb",
+      "userId": "test_user_1795332978600",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T07:36:18.861Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T07:36:18.869Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T07:36:18.861Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795332978821_lrba",
+      "userId": "test_user_1795332978600",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T07:36:18.844Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T07:36:18.861Z",
+      "notes": "",
+      "date": "2026-11-22T07:36:18.821Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795329649096_xzf0",
+      "userId": "usr_1795329648955_bdfl",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T06:40:49.140Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T06:40:49.156Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-11-22T06:40:49.096Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795329638428_yshy",
+      "userId": "test_user_1795329638373",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T06:40:38.428Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T06:40:38.430Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T06:40:38.428Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795329638423_0cwc",
+      "userId": "test_user_1795329638373",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T06:40:38.427Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T06:40:38.428Z",
+      "notes": "",
+      "date": "2026-11-22T06:40:38.423Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795329082238_75h3",
+      "userId": "usr_1795329082082_2glg",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T06:31:22.282Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T06:31:22.300Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-11-22T06:31:22.238Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795329072592_i2ap",
+      "userId": "test_user_1795329072535",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T06:31:12.592Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T06:31:12.595Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T06:31:12.592Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795329072586_1nj1",
+      "userId": "test_user_1795329072535",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T06:31:12.591Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T06:31:12.592Z",
+      "notes": "",
+      "date": "2026-11-22T06:31:12.586Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795327104153_y68p",
+      "userId": "usr_1795327104037_zgge",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:58:24.183Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:58:24.200Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-11-22T05:58:24.153Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795327100718_v4ra",
+      "userId": "test_user_1795327100658",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:58:20.718Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:58:20.720Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T05:58:20.718Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795327100713_1hhm",
+      "userId": "test_user_1795327100658",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T05:58:20.717Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:58:20.718Z",
+      "notes": "",
+      "date": "2026-11-22T05:58:20.713Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795327064154_6qri",
+      "userId": "usr_1795327064026_c8pp",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:57:44.200Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:57:44.217Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-11-22T05:57:44.154Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795326991673_djvy",
+      "userId": "usr_1795326991547_4ss5",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:56:31.706Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:56:31.724Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-11-22T05:56:31.673Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795326790545_ly6w",
+      "userId": "test_user_1795326790487",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:53:10.545Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:53:10.547Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T05:53:10.545Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795326790539_iu1c",
+      "userId": "test_user_1795326790487",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T05:53:10.544Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:53:10.545Z",
+      "notes": "",
+      "date": "2026-11-22T05:53:10.539Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795326772299_kkny",
+      "userId": "test_user_1795326772235",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:52:52.299Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:52:52.301Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T05:52:52.299Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795326772294_92t7",
+      "userId": "test_user_1795326772235",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T05:52:52.297Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:52:52.299Z",
+      "notes": "",
+      "date": "2026-11-22T05:52:52.294Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795326729608_dbl8",
+      "userId": "test_user_1795326729552",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:52:09.608Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:52:09.610Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T05:52:09.608Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795326729603_q06r",
+      "userId": "test_user_1795326729552",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T05:52:09.607Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:52:09.608Z",
+      "notes": "",
+      "date": "2026-11-22T05:52:09.603Z",
+      "duration": 0
+    },
+    {
+      "id": "sess_act_1795326689022_z904",
+      "userId": "test_user_1795326688954",
+      "subject": "Computer Networks",
+      "topic": "TCP Handshake",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-11-22T05:51:29.022Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:51:29.024Z",
+      "notes": "Finished 30 minute study session on TCP",
+      "date": "2026-11-22T05:51:29.022Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1795326689007_9qza",
+      "userId": "test_user_1795326688954",
+      "subject": "Operating Systems",
+      "topic": "Process Synchronization",
+      "taskId": null,
+      "plannedDurationMinutes": 45,
+      "activeDurationSeconds": 0,
+      "elapsedSecondsBeforePause": 0,
+      "status": "abandoned",
+      "startedAt": "2026-11-22T05:51:29.021Z",
+      "pausedAt": null,
+      "endedAt": "2026-11-22T05:51:29.022Z",
+      "notes": "",
+      "date": "2026-11-22T05:51:29.007Z",
+      "duration": 0
+    }
+  ]
+}

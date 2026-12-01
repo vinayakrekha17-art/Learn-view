@@ -7,17 +7,23 @@ import nodemailer from "nodemailer";
 import User from "../models/User.js";
 import PasswordReset from "../models/PasswordReset.js";
 import { requireAuth } from "../middleware/auth.js";
+import { localStore } from "../lib/localStore.js";
 
 const router = Router();
 
-function signToken(userId) {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) throw new Error("JWT_SECRET not configured");
-  return jwt.sign({}, secret, { subject: userId, expiresIn: "7d" });
+function signToken(userId, rememberMe = true) {
+  const secret = process.env.JWT_SECRET || "studysense_jwt_secret_dev_key_2026";
+  // If rememberMe is true, 30 days, else 1 day
+  const expiresIn = rememberMe ? "30d" : "1d";
+  return jwt.sign({}, secret, { subject: String(userId), expiresIn });
 }
 
 function sha256Hex(input) {
   return crypto.createHash("sha256").update(input).digest("hex");
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim());
 }
 
 async function sendResetEmail({ to, resetUrl }) {
@@ -34,87 +40,250 @@ async function sendResetEmail({ to, resetUrl }) {
   await transporter.sendMail({
     from,
     to,
-    subject: "Reset your Student Assistant password",
-    text: `Open this link to reset your password:\n\n${resetUrl}\n\nIf you didn’t request this, ignore this email.`,
+    subject: "Reset your StudySense AI password",
+    text: `Hello,\n\nWe received a request to reset your StudySense AI password.\n\nPlease open this link to set a new password:\n${resetUrl}\n\nThis link is valid for 30 minutes. If you didn't request a password reset, you can safely ignore this email.\n\nBest regards,\nStudySense AI Team`,
   });
   return { sent: true };
 }
 
-router.post("/signup", async (req, res) => {
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ error: "Database not configured" });
-  }
+const handleSignup = async (req, res) => {
   try {
-    const { email, password, name } = req.body;
+    const { email, password, confirmPassword, name, semester, institution } = req.body || {};
+
     if (!email || !password) {
-      return res.status(400).json({ error: "Email and password required" });
+      return res.status(400).json({ error: "Email and password are required" });
     }
-    const existing = await User.findOne({ email });
+
+    const trimmedEmail = String(email).trim().toLowerCase();
+
+    if (!isValidEmail(trimmedEmail)) {
+      return res.status(400).json({ error: "Please enter a valid email address" });
+    }
+
+    if (String(password).length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters long" });
+    }
+
+    if (confirmPassword && String(password) !== String(confirmPassword)) {
+      return res.status(400).json({ error: "Passwords do not match" });
+    }
+
+    const cleanName = typeof name === "string" ? name.trim() : "";
+    const cleanSemester = typeof semester === "string" ? semester.trim() : "";
+    const cleanInstitution = typeof institution === "string" ? institution.trim() : "";
+
+    if (mongoose.connection.readyState === 1) {
+      const existing = await User.findOne({ email: trimmedEmail });
+      if (existing) {
+        return res.status(409).json({ error: "An account with this email already exists" });
+      }
+      const passwordHash = await bcrypt.hash(password, 10);
+      const user = await User.create({
+        email: trimmedEmail,
+        passwordHash,
+        name: cleanName,
+        semester: cleanSemester,
+        institution: cleanInstitution,
+      });
+      const token = signToken(user._id.toString(), true);
+      return res.status(201).json({
+        token,
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          semester: user.semester || "",
+          institution: user.institution || "",
+        },
+        message: "Account created successfully",
+      });
+    }
+
+    // LocalStore offline fallback
+    const existing = localStore.getUserByEmail(trimmedEmail);
     if (existing) {
-      return res.status(409).json({ error: "Email already registered" });
+      return res.status(409).json({ error: "An account with this email already exists" });
     }
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ email, passwordHash, name: name || "" });
-    const token = signToken(user._id.toString());
-    res.status(201).json({
+    const user = localStore.createUser({
+      email: trimmedEmail,
+      passwordHash,
+      name: cleanName,
+      semester: cleanSemester,
+      institution: cleanInstitution,
+    });
+    const token = signToken(user.id, true);
+    return res.status(201).json({
       token,
-      user: { id: user._id, email: user.email, name: user.name },
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        semester: user.semester || "",
+        institution: user.institution || "",
+      },
+      message: "Account created successfully",
     });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: "Signup failed" });
+    console.error("Signup error:", e);
+    res.status(500).json({ error: "Signup failed. Please try again later." });
   }
-});
+};
+
+router.post("/signup", handleSignup);
+router.post("/register", handleSignup);
 
 router.post("/login", async (req, res) => {
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ error: "Database not configured" });
-  }
   try {
-    const { email, password } = req.body;
+    const { email, password, rememberMe = true } = req.body || {};
     if (!email || !password) {
-      return res.status(400).json({ error: "Email and password required" });
+      return res.status(400).json({ error: "Email and password are required" });
     }
-    const user = await User.findOne({ email });
+
+    const trimmedEmail = String(email).trim().toLowerCase();
+
+    if (mongoose.connection.readyState === 1) {
+      const user = await User.findOne({ email: trimmedEmail });
+      if (!user) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      const ok = await bcrypt.compare(password, user.passwordHash);
+      if (!ok) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      const token = signToken(user._id.toString(), Boolean(rememberMe));
+      return res.json({
+        token,
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          semester: user.semester || "",
+          institution: user.institution || "",
+        },
+        message: "Logged in successfully",
+      });
+    }
+
+    // LocalStore offline fallback
+    const user = localStore.getUserByEmail(trimmedEmail);
     if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ error: "Invalid email or password" });
     }
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ error: "Invalid email or password" });
     }
-    const token = signToken(user._id.toString());
-    res.json({
+    const token = signToken(user.id, Boolean(rememberMe));
+    return res.json({
       token,
-      user: { id: user._id, email: user.email, name: user.name },
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        semester: user.semester || "",
+        institution: user.institution || "",
+      },
+      message: "Logged in successfully",
     });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: "Login failed" });
+    console.error("Login error:", e);
+    res.status(500).json({ error: "Login failed. Please try again." });
   }
 });
 
 router.get("/me", requireAuth, async (req, res) => {
   try {
-    const user = await User.findById(req.userId).select({ email: 1, name: 1 });
-    if (!user) return res.status(404).json({ error: "Not found" });
-    res.json({ user: { id: user._id, email: user.email, name: user.name } });
+    if (mongoose.connection.readyState === 1) {
+      const user = await User.findById(req.userId).select({ email: 1, name: 1, semester: 1, institution: 1 });
+      if (!user) return res.status(404).json({ error: "User not found" });
+      return res.json({
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          semester: user.semester || "",
+          institution: user.institution || "",
+        },
+      });
+    }
+
+    const user = localStore.getUserById(req.userId);
+    if (!user) return res.status(404).json({ error: "User not found" });
+    return res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        semester: user.semester || "",
+        institution: user.institution || "",
+      },
+    });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: "Failed to load profile" });
+    console.error("Auth check error:", e);
+    res.status(500).json({ error: "Failed to load user profile" });
+  }
+});
+
+router.put("/profile", requireAuth, async (req, res) => {
+  try {
+    const { name, semester, institution } = req.body || {};
+    if (mongoose.connection.readyState === 1) {
+      const user = await User.findById(req.userId);
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      if (typeof name === "string") user.name = name.trim();
+      if (typeof semester === "string") user.semester = semester.trim();
+      if (typeof institution === "string") user.institution = institution.trim();
+      await user.save();
+
+      return res.json({
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name || "",
+          semester: user.semester || "",
+          institution: user.institution || "",
+        },
+        message: "Profile updated successfully",
+      });
+    }
+
+    const user = localStore.updateUser(req.userId, { name, semester, institution });
+    if (!user) return res.status(404).json({ error: "User not found" });
+    return res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name || "",
+        semester: user.semester || "",
+        institution: user.institution || "",
+      },
+      message: "Profile updated successfully",
+    });
+  } catch (e) {
+    console.error("Profile update error:", e);
+    res.status(500).json({ error: "Failed to update profile" });
   }
 });
 
 router.post("/forgot", async (req, res) => {
   if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ error: "Database not configured" });
+    return res.status(503).json({ error: "Database not connected" });
   }
   try {
     const { email } = req.body || {};
-    if (!email) return res.status(400).json({ error: "Email required" });
-    const user = await User.findOne({ email: String(email).toLowerCase().trim() });
-    // Always respond ok (avoid email enumeration)
-    if (!user) return res.json({ ok: true });
+    if (!email) return res.status(400).json({ error: "Email is required" });
+    const trimmedEmail = String(email).toLowerCase().trim();
+    const user = await User.findOne({ email: trimmedEmail });
+
+    // For security, if user not found, don't reveal existence
+    if (!user) {
+      return res.json({
+        ok: true,
+        message: "If an account exists with this email, a reset link will be sent.",
+      });
+    }
 
     const rawToken = crypto.randomBytes(32).toString("hex");
     const tokenHash = sha256Hex(rawToken);
@@ -126,42 +295,67 @@ router.post("/forgot", async (req, res) => {
       user.email
     )}`;
     const mail = await sendResetEmail({ to: user.email, resetUrl });
-    // Dev convenience: if SMTP not configured, return link
-    res.json({ ok: true, ...(mail.sent ? {} : { resetUrl }) });
+
+    // In development or when SMTP is not configured, return resetUrl so the user can easily test
+    res.json({
+      ok: true,
+      message: "Password reset link generated successfully",
+      ...(mail.sent ? {} : { resetUrl }),
+    });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: "Failed to start reset" });
+    console.error("Forgot password error:", e);
+    res.status(500).json({ error: "Failed to initiate password reset" });
   }
 });
 
 router.post("/reset", async (req, res) => {
   if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ error: "Database not configured" });
+    return res.status(503).json({ error: "Database not connected" });
   }
   try {
-    const { token, email, password } = req.body || {};
+    const { token, email, password, confirmPassword } = req.body || {};
     if (!token || !email || !password) {
-      return res.status(400).json({ error: "token, email, password required" });
+      return res.status(400).json({ error: "Token, email, and new password are required" });
     }
-    if (String(password).length < 8) return res.status(400).json({ error: "Password too short" });
-    const user = await User.findOne({ email: String(email).toLowerCase().trim() });
-    if (!user) return res.status(400).json({ error: "Invalid reset" });
+    if (confirmPassword && String(password) !== String(confirmPassword)) {
+      return res.status(400).json({ error: "Passwords do not match" });
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters long" });
+    }
+
+    const trimmedEmail = String(email).toLowerCase().trim();
+    const user = await User.findOne({ email: trimmedEmail });
+    if (!user) {
+      return res.status(400).json({ error: "Invalid or expired password reset request" });
+    }
 
     const tokenHash = sha256Hex(String(token));
     const reset = await PasswordReset.findOne({ userId: user._id, tokenHash });
-    if (!reset) return res.status(400).json({ error: "Invalid reset" });
-    if (reset.usedAt) return res.status(400).json({ error: "Reset already used" });
-    if (reset.expiresAt.getTime() < Date.now()) return res.status(400).json({ error: "Reset expired" });
+    if (!reset) {
+      return res.status(400).json({ error: "Invalid or expired reset token" });
+    }
+    if (reset.usedAt) {
+      return res.status(400).json({ error: "This reset link has already been used" });
+    }
+    if (reset.expiresAt.getTime() < Date.now()) {
+      return res.status(400).json({ error: "This reset link has expired. Please request a new one." });
+    }
 
     user.passwordHash = await bcrypt.hash(String(password), 10);
     await user.save();
     reset.usedAt = new Date();
     await reset.save();
 
-    const jwtToken = signToken(user._id.toString());
-    res.json({ token: jwtToken, user: { id: user._id, email: user.email, name: user.name } });
+    const jwtToken = signToken(user._id.toString(), true);
+    res.json({
+      ok: true,
+      token: jwtToken,
+      user: { id: user._id, email: user.email, name: user.name },
+      message: "Password reset successful! You are now logged in.",
+    });
   } catch (e) {
-    console.error(e);
+    console.error("Reset password error:", e);
     res.status(500).json({ error: "Failed to reset password" });
   }
 });

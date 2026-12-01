@@ -12,11 +12,59 @@ router.get("/saved", async (req, res) => {
     const q = { userId: req.userId };
     if (subject) q.subject = String(subject);
     if (language) q.language = String(language);
-    const videos = await SavedVideo.find(q).sort({ createdAt: -1 }).limit(200);
+    const videos = await SavedVideo.find(q).sort({ updatedAt: -1 }).limit(200);
     res.json({ videos });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Failed to load saved videos" });
+  }
+});
+
+// POST /api/videos/progress - update progress or mark completed
+router.post("/progress", async (req, res) => {
+  try {
+    const {
+      videoId,
+      completed = false,
+      progressPercent = 0,
+      lastWatchedPosition = 0,
+      title = "",
+      channelTitle = "",
+      thumbnail = "",
+      subject = "general",
+    } = req.body || {};
+
+    if (!videoId) return res.status(400).json({ error: "videoId required" });
+
+    const doc = await SavedVideo.findOneAndUpdate(
+      { userId: req.userId, videoId: String(videoId) },
+      {
+        $set: {
+          completed: Boolean(completed),
+          progressPercent: Number(progressPercent || 0),
+          lastWatchedPosition: Number(lastWatchedPosition || 0),
+          ...(title ? { title: String(title) } : {}),
+          ...(channelTitle ? { channelTitle: String(channelTitle) } : {}),
+          ...(thumbnail ? { thumbnail: String(thumbnail) } : {}),
+          ...(subject ? { subject: String(subject) } : {}),
+        },
+      },
+      { upsert: true, new: true }
+    );
+    res.json({ video: doc });
+  } catch (e) {
+    console.error("Failed to update video progress:", e);
+    res.status(500).json({ error: "Failed to update video progress" });
+  }
+});
+
+router.get("/progress/:videoId", async (req, res) => {
+  try {
+    const doc = await SavedVideo.findOne({ userId: req.userId, videoId: req.params.videoId });
+    res.json({ video: doc || null });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Failed to fetch progress" });
   }
 });
 
@@ -55,7 +103,6 @@ router.delete("/saved/:videoId", async (req, res) => {
   }
 });
 
-// "Recommended for you" = recently saved + recent search topic hint (simple MVP)
 router.get("/recommended", async (req, res) => {
   try {
     const videos = await SavedVideo.find({ userId: req.userId }).sort({ createdAt: -1 }).limit(12);
@@ -91,14 +138,15 @@ router.get("/search", async (req, res) => {
     const items =
       resp.data.items?.map((item) => ({
         id: item.id?.videoId,
-        title: item.snippet?.title,
-        channelTitle: item.snippet?.channelTitle,
-        thumbnail: item.snippet?.thumbnails?.medium?.url,
-        publishedAt: item.snippet?.publishedAt,
+        title: item.snippet?.title || "",
+        channelTitle: item.snippet?.channelTitle || "",
+        description: item.snippet?.description || "",
+        thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.default?.url || "",
+        publishedAt: item.snippet?.publishedAt || "",
       })) ?? [];
     res.json({ items });
   } catch (e) {
-    console.error(e);
+    console.error("YouTube search error:", e);
     res.status(500).json({
       error: e.message || "YouTube search failed",
     });

@@ -1,6 +1,28 @@
+
+# Dependencies
 node_modules/
-dist/
+
+# Environment variables
 .env
-*.log
-.DS_Store
+**/.env
+
+# Build files
+dist/
 build/
+
+# Backup folders
+.backup_*/
+.backup*/
+.disposable_test_*/
+recovery_*/
+scratch/
+
+# ZIP files
+*.zip
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
