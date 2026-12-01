@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Learn Weave: An Actionable Learning Analytics System for Supporting Student Study-Planning Decisions
 
 > **Research Focus:** Investigating whether understandable, contextualized, and actionable learning analytics feedback can help students interpret personal study analytics and convert that information into appropriate study-planning decisions.
@@ -249,3 +250,6 @@ The application opens at `http://localhost:5173` (or port specified by Vite).
 
 ## 10. Research Integrity Declaration
 This project strictly avoids fabricated data, fake AI claims, or pseudo-scientific performance claims. The empirical evaluation module is configured to collect genuine human participant data for educational research.
+=======
+# Learn-view
+>>>>>>> 985c6e1259cd9fae1228c9d95cf6d30fae8cae3a
