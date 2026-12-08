@@ -23,8 +23,14 @@ export default function WeeklyBarChart({ data }) {
       <div className="flex-1 flex items-end justify-between gap-2 sm:gap-4 px-2">
         {data.map((item, idx) => {
           const h = hours[idx];
-          const heightPct = Math.min(100, Math.max(8, (h / maxHour) * 100));
+          const heightPct = h > 0 ? Math.min(100, Math.max(6, (h / maxHour) * 100)) : 0;
           const isHovered = hoveredIdx === idx;
+          const labelValue =
+            h === 0
+              ? "0.0 hrs"
+              : h < 0.1
+              ? `${Math.max(1, Math.round(h * 60))} mins (${h.toFixed(2)} hrs)`
+              : `${h.toFixed(1)} hrs`;
 
           return (
             <div
@@ -36,20 +42,20 @@ export default function WeeklyBarChart({ data }) {
               {/* Tooltip */}
               {isHovered && (
                 <div className="absolute -top-10 z-20 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white shadow-lg dark:bg-slate-800 border border-slate-700">
-                  {h.toFixed(1)} hrs
+                  {labelValue}
                 </div>
               )}
 
               {/* Bar */}
               <div className="w-full max-w-[42px] flex items-end justify-center h-full">
                 <div
-                  style={{ height: `${heightPct}%` }}
+                  style={{ height: h > 0 ? `${heightPct}%` : "2px" }}
                   className={`w-full rounded-t-lg transition-all duration-300 ${
                     h > 0
                       ? isHovered
                         ? "bg-[#243B80] dark:bg-[#818CF8]"
                         : "bg-[#6366F1] dark:bg-[#6366F1]/90"
-                      : "bg-slate-100 dark:bg-slate-800/60"
+                      : "bg-slate-200 dark:bg-slate-800"
                   }`}
                 />
               </div>

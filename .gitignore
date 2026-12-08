@@ -1,6 +1,14 @@
 
 # Dependencies
 node_modules/
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+
+# RAG runtime artifacts
+rag-service/generated/
+rag-service/data/notes/
 
 # Environment variables
 .env

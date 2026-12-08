@@ -20,6 +20,9 @@ function getUserFilter(req) {
 
 router.post("/save", async (req, res) => {
   try {
+    if (!req.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
     const { subject, duration, date } = req.body || {};
     if (!subject || !duration || Number(duration) <= 0) {
       return res.status(400).json({ error: "Valid subject and duration are required" });
@@ -27,7 +30,7 @@ router.post("/save", async (req, res) => {
 
     if (mongoose.connection.readyState === 1) {
       const session = new StudySession({
-        userId: req.userId || null,
+        userId: req.userId,
         subject: String(subject).trim(),
         duration: Math.round(Number(duration)),
         date: date ? new Date(date) : new Date(),
@@ -38,7 +41,7 @@ router.post("/save", async (req, res) => {
 
     // Fallback: LocalStore mode
     const session = localStore.saveStudySession({
-      userId: req.userId || null,
+      userId: req.userId,
       subject,
       duration,
       date,
@@ -52,15 +55,22 @@ router.post("/save", async (req, res) => {
 
 router.get("/history", async (req, res) => {
   try {
+    if (!req.userId) {
+      return res.json([]);
+    }
+
     if (mongoose.connection.readyState === 1) {
-      const filter = getUserFilter(req);
-      const limit = Math.min(parseInt(req.query.limit) || 50, 100);
-      const sessions = await StudySession.find(filter).sort({ date: -1 }).limit(limit);
+      const filter = {
+        ...getUserFilter(req),
+        status: { $nin: ["abandoned", "active", "paused"] },
+      };
+      const limit = Math.min(parseInt(req.query.limit) || 100, 1000);
+      const sessions = await StudySession.find(filter).sort({ date: -1, createdAt: -1 }).limit(limit);
       return res.json(sessions);
     }
 
     const sessions = localStore.getStudySessions(req.userId);
-    res.json(sessions);
+    res.json(sessions.filter((s) => s.status !== "abandoned" && s.status !== "active" && s.status !== "paused"));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -68,11 +78,11 @@ router.get("/history", async (req, res) => {
 
 router.delete("/:id", async (req, res) => {
   try {
+    if (!req.userId) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
     if (mongoose.connection.readyState === 1) {
-      const filter = { _id: req.params.id };
-      if (req.userId) {
-        filter.$or = [{ userId: req.userId }, { userId: null }, { userId: { $exists: false } }];
-      }
+      const filter = { _id: req.params.id, ...getUserFilter(req) };
       const result = await StudySession.findOneAndDelete(filter);
       if (!result) return res.status(404).json({ error: "Session not found" });
       return res.json({ message: "Session deleted", session: result });

@@ -58,7 +58,7 @@ export default function Goals() {
             Study Goals & Calibration
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Establish daily and weekly benchmark hours. StudySense compares your logged effort against these targets to detect deficit patterns.
+            Establish daily and weekly benchmark hours. LearnView compares your logged effort against these targets to detect deficit patterns.
           </p>
         </div>
       </div>

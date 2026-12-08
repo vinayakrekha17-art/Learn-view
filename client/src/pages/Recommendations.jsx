@@ -23,7 +23,7 @@ export default function Recommendations() {
           ...r,
           id: r._id || r.id,
           recommendation: r.title || r.recommendation,
-          ruleName: r.type ? r.type.replace(/_/g, " ") : "StudySense Guideline",
+          ruleName: r.type ? r.type.replace(/_/g, " ") : "LearnView Guideline",
         }));
       }
     } catch {
@@ -147,7 +147,7 @@ export default function Recommendations() {
           <span>Rule Engine Transparency & 5 Priorities</span>
         </h3>
         <p className="text-xs text-slate-600 dark:text-slate-400">
-          StudySense rejects "black box" heuristics. Every recommendation is deterministically triggered by verifiable formal conditions:
+          LearnView rejects "black box" heuristics. Every recommendation is deterministically triggered by verifiable formal conditions:
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">

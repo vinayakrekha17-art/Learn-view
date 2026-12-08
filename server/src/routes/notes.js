@@ -1,10 +1,121 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth.js";
-import { completeAI } from "../lib/ai.js";
+import mongoose from "mongoose";
+import multer from "multer";
+import User from "../models/User.js";
+import { requireAuth, requireAdmin, isUserAdmin } from "../middleware/auth.js";
+import { requireEntitlement } from "../middleware/entitlements.js";
+import { localStore } from "../lib/localStore.js";
+import { RagNotesBridgeService } from "../services/ragNotesBridgeService.js";
 import Note from "../models/Note.js";
 
 const router = Router();
 router.use(requireAuth);
+
+const kbUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 },
+});
+
+// ============================================================================
+// KNOWLEDGE BASE MANAGEMENT ROUTES (Admin-protected writes, authenticated read)
+// ============================================================================
+
+// POST /api/notes/rag/retrieve - Retrieve relevant KB chunks for a topic
+router.post("/rag/retrieve", async (req, res) => {
+  try {
+    const { topic, query, k = 6 } = req.body || {};
+    if (!topic || typeof topic !== "string" || !topic.trim()) {
+      return res.status(400).json({ error: "Please enter a topic for retrieval." });
+    }
+    const result = await RagNotesBridgeService.retrieveContext({
+      topic: topic.trim(),
+      query: query ? String(query).trim() : undefined,
+      k,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(err.statusCode || 502).json({
+      error: err.message || "RAG context retrieval failed.",
+    });
+  }
+});
+
+// GET /api/notes/kb/status - RAG engine status & indexed knowledge sources
+router.get("/kb/status", async (req, res) => {
+  try {
+    let user = null;
+    if (mongoose.connection.readyState === 1) {
+      user = await User.findById(req.userId).select({ email: 1, role: 1 }).lean();
+    } else {
+      user = localStore.getUserById(req.userId);
+    }
+
+    const isAdmin = isUserAdmin(user);
+    try {
+      const health = await RagNotesBridgeService.getHealth();
+      return res.json({
+        available: true,
+        isAdmin,
+        ragBackend: health.ragBackend || "tfidf-fallback",
+        indexedChunks: health.indexedChunks || 0,
+        documents: Array.isArray(health.documents) ? health.documents : [],
+        textModels: health.textModels || [],
+        geminiConfigured: Boolean(health.geminiConfigured),
+      });
+    } catch (err) {
+      return res.json({
+        available: false,
+        isAdmin,
+        error: err.message || "RAG service is currently unavailable.",
+        documents: [],
+        indexedChunks: 0,
+      });
+    }
+  } catch (err) {
+    console.error("KB status error:", err);
+    res.status(500).json({ error: "Failed to inspect RAG knowledge base status" });
+  }
+});
+
+// POST /api/notes/kb/upload - Admin only: ingest PDF, DOCX, TXT, or Markdown
+router.post("/kb/upload", requireAdmin, kbUpload.single("file"), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "Please attach a PDF, DOCX, TXT, or Markdown file." });
+    }
+    const overwrite = String(req.body?.overwrite || "").toLowerCase() === "true";
+    const result = await RagNotesBridgeService.uploadDocument({
+      buffer: req.file.buffer,
+      originalName: req.file.originalname,
+      mimetype: req.file.mimetype,
+      overwrite,
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    const status = err.statusCode || 500;
+    res.status(status).json({ error: err.message || "Failed to ingest knowledge document." });
+  }
+});
+
+// POST /api/notes/kb/reindex - Admin only: rebuild RAG index
+router.post("/kb/reindex", requireAdmin, async (_req, res) => {
+  try {
+    const result = await RagNotesBridgeService.reindexDocuments();
+    res.json(result);
+  } catch (err) {
+    res.status(err.statusCode || 502).json({ error: err.message || "Failed to reindex knowledge base." });
+  }
+});
+
+// DELETE /api/notes/kb/:filename - Admin only: safely delete document & reindex
+router.delete("/kb/:filename", requireAdmin, async (req, res) => {
+  try {
+    const result = await RagNotesBridgeService.deleteDocument(req.params.filename);
+    res.json(result);
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ error: err.message || "Failed to remove knowledge source." });
+  }
+});
 
 // GET /api/notes - list notes with optional search, noteType, videoId filter
 router.get("/", async (req, res) => {
@@ -71,6 +182,12 @@ router.post("/", async (req, res) => {
       videoTitle = "",
       diagramData = null,
       tags = [],
+      ragCoverage = "",
+      ragBackend = "",
+      ragNotice = "",
+      modelUsed = "",
+      sources = [],
+      retrievedChunks = [],
     } = req.body || {};
 
     if (!topic || typeof topic !== "string" || !topic.trim()) {
@@ -108,6 +225,12 @@ router.post("/", async (req, res) => {
       videoTitle: videoTitle || "",
       diagramData: diagramData || null,
       tags: Array.isArray(tags) ? tags : [],
+      ragCoverage: ragCoverage || "",
+      ragBackend: ragBackend || "",
+      ragNotice: ragNotice || "",
+      modelUsed: modelUsed || "",
+      sources: Array.isArray(sources) ? sources : [],
+      retrievedChunks: Array.isArray(retrievedChunks) ? retrievedChunks : [],
     });
 
     res.status(201).json({ note: newNote });
@@ -182,10 +305,18 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// POST /api/notes/generate - AI Note Generation with Gemini
-router.post("/generate", async (req, res) => {
+// POST /api/notes/generate - AI Note Generation powered by the integrated RAG backend
+router.post("/generate", requireEntitlement("aiNotes"), async (req, res) => {
   try {
-    const { topic, subject = "General", difficulty = "intermediate", save = false } = req.body || {};
+    const {
+      topic,
+      subject = "General",
+      difficulty = "intermediate",
+      depth = "standard",
+      strictRag = false,
+      unit = "",
+      save = false,
+    } = req.body || {};
 
     if (!topic || typeof topic !== "string" || !topic.trim()) {
       return res.status(400).json({ error: "Please enter a topic to generate notes." });
@@ -197,63 +328,21 @@ router.post("/generate", async (req, res) => {
       ? difficulty
       : "intermediate";
 
-    const difficultyGuide = {
-      beginner: "Target high school or entry-level students. Use clear intuitive analogies, foundational terminology, avoid confusing jargon without explaining it first.",
-      intermediate: "Target undergraduate university curriculum. Provide solid academic depth, formal concepts, practical examples, architecture, and balanced theoretical rigor.",
-      advanced: "Target senior university students and engineers. Provide deep technical explanations, internal mechanisms, edge cases, formulas/proofs or code architectures, and production trade-offs.",
-    };
-
-    const systemPrompt = `You are StudySense AI, an expert university academic professor and curriculum specialist.
-Your goal is to generate structured, accurate, highly educational study and revision notes for students.
-Always provide factual, well-organized explanations. Do not fabricate citations, fake quotes, or imaginary textbook names.`;
-
-    const userPrompt = `Generate comprehensive, structured study notes for the following topic:
-
-Topic: "${cleanTopic}"
-Subject / Field: "${cleanSubject}"
-Complexity Level: "${cleanDiff.toUpperCase()}" (${difficultyGuide[cleanDiff]})
-
-Follow this exact markdown structure for the notes:
-
-# ${cleanTopic}
-
-## 1. Topic Introduction & Overview
-(A clear, engaging conceptual introduction explaining what ${cleanTopic} is, why it exists, and its fundamental purpose.)
-
-## 2. Important Definitions & Core Terminology
-(Bullet points of key terms, acronyms, and authoritative definitions essential for understanding.)
-
-## 3. Detailed Explanation
-(A thorough, step-by-step breakdown of how it works, core theoretical principles, and operational mechanisms.)
-
-## 4. Key Concepts & Architecture
-(Core components, structural pillars, formulas, diagrams/ASCII flowcharts, or system models.)
-
-## 5. Practical Examples & Real-World Use Cases
-(Clear real-world examples, code snippets with explanations if applicable, or step-by-step walkthroughs.)
-
-## 6. Advantages & Disadvantages (or Trade-offs)
-(A balanced analysis of advantages, disadvantages, comparison points, or technical trade-offs.)
-
-## 7. Important Points for Examinations & Common Mistakes
-(High-yield exam review points, common misconceptions/pitfalls students make, and how to avoid them.)
-
-## 8. Summary & Quick Revision Takeaways
-(Concise bulleted summary capturing the absolute essentials for last-minute revision.)
-
-Format with clean Markdown headings, bullet points, and code/quote blocks where appropriate.`;
-
-    const text = await completeAI({
-      system: systemPrompt,
-      user: userPrompt,
+    const { notes: text, ragMetadata } = await RagNotesBridgeService.generateNotes({
+      topic: cleanTopic,
+      subject: cleanSubject,
+      difficulty: cleanDiff,
+      depth,
+      strictRag: Boolean(strictRag),
+      unit: typeof unit === "string" ? unit.trim() : "",
     });
 
     if (!text || !text.trim()) {
-      throw new Error("Received empty notes from AI service");
+      return res.status(502).json({ error: "RAG pipeline returned empty notes content." });
     }
 
     let savedNote = null;
-    if (save) {
+    if (save && mongoose.connection.readyState === 1) {
       savedNote = await Note.create({
         userId: req.userId,
         topic: cleanTopic,
@@ -261,9 +350,17 @@ Format with clean Markdown headings, bullet points, and code/quote blocks where 
         difficulty: cleanDiff,
         content: text,
         noteType: "ai_generated",
-        summary: `AI Generated notes on ${cleanTopic} (${cleanDiff})`,
+        summary: `RAG-grounded notes on ${cleanTopic} (${cleanDiff})`,
+        ragCoverage: ragMetadata.ragCoverage,
+        ragBackend: ragMetadata.ragBackend,
+        ragNotice: ragMetadata.ragNotice,
+        modelUsed: ragMetadata.modelUsed,
+        sources: ragMetadata.sources,
+        retrievedChunks: ragMetadata.retrievedChunks,
       });
     }
+
+    await req.consumeEntitlement?.();
 
     res.json({
       notes: text,
@@ -271,11 +368,13 @@ Format with clean Markdown headings, bullet points, and code/quote blocks where 
       topic: cleanTopic,
       subject: cleanSubject,
       difficulty: cleanDiff,
+      ...ragMetadata,
     });
   } catch (e) {
-    console.error("Error generating notes:", e);
-    res.status(500).json({
-      error: e.message || "Notes generation failed. Please check your API key or connection.",
+    console.error("Error generating RAG notes:", e);
+    const status = e.statusCode || 502;
+    res.status(status).json({
+      error: e.message || "Notes generation via RAG backend failed. Please verify the RAG service and try again.",
     });
   }
 });

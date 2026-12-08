@@ -32,7 +32,7 @@ export default function Reports() {
 
   const exportExcel = () => {
     const rows = [
-      ["Learn Weave Learning Analytics & Decision Report"],
+      ["LearnView Learning Analytics & Decision Report"],
       [`Student: ${student.name}`, `Institution: ${student.institution || "NIT"}`],
       [`Generated: ${new Date().toLocaleString()}`],
       [],
@@ -69,8 +69,8 @@ export default function Reports() {
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "StudySense Report");
-    XLSX.writeFile(wb, `StudySense_Report_${new Date().toISOString().split("T")[0]}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, "LearnView Report");
+    XLSX.writeFile(wb, `LearnView_Report_${new Date().toISOString().split("T")[0]}.xlsx`);
   };
 
   const exportPDF = () => {
@@ -78,7 +78,7 @@ export default function Reports() {
     let y = 18;
 
     doc.setFontSize(16);
-    doc.text("Learn Weave - Actionable Learning Analytics Report", 14, y);
+    doc.text("LearnView - Actionable Learning Analytics Report", 14, y);
     y += 8;
 
     doc.setFontSize(10);
@@ -128,7 +128,7 @@ export default function Reports() {
       y += 6;
     });
 
-    doc.save(`LearnWeave_Report_${new Date().toISOString().split("T")[0]}.pdf`);
+    doc.save(`LearnView_Report_${new Date().toISOString().split("T")[0]}.pdf`);
   };
 
   return (

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Mail, ArrowRight, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+import { LearnViewMark } from "../components/LearnViewLogo";
 
 export default function ForgotPassword() {
   const { forgotPassword } = useAuth();
@@ -36,14 +37,12 @@ export default function ForgotPassword() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#243B80] dark:bg-[#6366F1] text-white font-black text-xl shadow-md shadow-indigo-600/20 mb-3">
-            S
-          </div>
+          <LearnViewMark size="lg" className="mb-3" />
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Reset Your Password
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Enter your email and we'll send you instructions to recover your StudySense account.
+            Enter your email and we'll send you instructions to recover your LearnView account.
           </p>
         </div>
 

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.js";
+import { requireEntitlement } from "../middleware/entitlements.js";
 import { completeAI } from "../lib/ai.js";
 import QuizAttempt from "../models/QuizAttempt.js";
 import { generateFallbackVerifiedQuiz } from "../lib/quizVerification.js";
@@ -10,22 +11,24 @@ import { QuizService } from "../services/quizService.js";
 const router = Router();
 router.use(requireAuth);
 
-router.post("/generate", async (req, res) => {
+router.post("/generate", requireEntitlement("aiQuiz"), async (req, res) => {
   try {
-    const { topic, count = 5, subject = "General", difficulty = "medium", query = "" } = req.body || {};
-    const effectiveTopic = topic || query;
-    if (!effectiveTopic || typeof effectiveTopic !== "string") {
+    const { topic, count = 5, subject = "", difficulty = "medium", query = "" } = req.body || {};
+    const effectiveQuery = String(query || topic || "").trim();
+    if (!effectiveQuery) {
       return res.status(400).json({ error: "topic or query required" });
     }
 
     const result = await QuizService.searchAndGenerateQuiz({
       userId: req.userId,
-      query: query || topic,
+      query: effectiveQuery,
       subject,
-      topic: effectiveTopic,
+      topic,
       difficulty,
       count,
     });
+
+    await req.consumeEntitlement?.();
 
     res.json({
       subject: result.subject,
@@ -33,33 +36,14 @@ router.post("/generate", async (req, res) => {
       difficulty: result.difficulty,
       count: result.count,
       materialStatus: result.materialStatus,
+      adaptiveReason: result.adaptiveReason,
       questions: result.questions,
       _token: result._token,
     });
   } catch (e) {
     console.error("Quiz generate error:", e);
-    const fallback = generateFallbackVerifiedQuiz(req.body?.topic || req.body?.query || "General Study", 5);
-    const serverMeta = fallback.map((q, idx) => ({
-      id: `q_fb_${Date.now()}_${idx}`,
-      question: q.question,
-      options: q.options,
-      correctIndex: typeof q.correctIndex === "number" ? q.correctIndex : 0,
-      correctAnswer: q.options ? q.options[q.correctIndex || 0] : null,
-      explanation: q.explanation || "Core academic curriculum verification.",
-      difficulty: "medium",
-    }));
-    const clientSafe = fallback.map((q, idx) => ({
-      id: serverMeta[idx].id,
-      question: q.question,
-      options: q.options,
-    }));
-    res.json({
-      subject: req.body?.subject || "General",
-      topic: req.body?.topic || req.body?.query || "General Study",
-      difficulty: req.body?.difficulty || "medium",
-      count: fallback.length,
-      questions: clientSafe,
-      _token: Buffer.from(JSON.stringify(serverMeta)).toString("base64"),
+    res.status(502).json({
+      error: e.message || "Unable to generate quiz questions for this topic right now. Please try again.",
     });
   }
 });
@@ -74,6 +58,8 @@ router.get("/attempts", async (req, res) => {
     }
 
     const attempts = localStore.getQuizAttempts(req.userId);
+    await req.consumeEntitlement?.();
+
     res.json({ attempts });
   } catch (e) {
     console.error(e);

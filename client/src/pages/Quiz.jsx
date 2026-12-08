@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/client";
+import { useSubscription } from "../context/SubscriptionContext";
+import UpgradePromptBanner, { QuotaPill } from "../components/UpgradePromptBanner";
 import {
   Award,
   Clock,
@@ -45,18 +47,24 @@ const FEATURED_SUBJECTS = [
 
 export default function Quiz() {
   const [searchParams] = useSearchParams();
+  const { usage, refreshSubscription } = useSubscription();
+  const [limitError, setLimitError] = useState(null);
   const initialTopic = searchParams.get("topic") || "";
-  const initialSubject = searchParams.get("subject") || "Java";
+  const initialSubject = searchParams.get("subject") || "";
 
   const [selectedSubject, setSelectedSubject] = useState(initialSubject);
-  const [topic, setTopic] = useState(initialTopic || "Inheritance");
+  const [topic, setTopic] = useState(initialTopic);
   const [difficulty, setDifficulty] = useState("auto");
   const [count, setCount] = useState(5);
   const [quizMode, setQuizMode] = useState("practice"); // "practice" | "exam"
   const [adaptiveNote, setAdaptiveNote] = useState("");
 
   // Search-based quiz state
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(
+    initialTopic && initialSubject
+      ? `${initialSubject} – ${initialTopic}`
+      : initialTopic || initialSubject || ""
+  );
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [materialStatus, setMaterialStatus] = useState(null);
@@ -122,8 +130,6 @@ export default function Quiz() {
 
   const selectSuggestion = (sug) => {
     setShowSuggestions(false);
-    if (sug.subject) setSelectedSubject(sug.subject);
-    if (sug.topic) setTopic(sug.topic);
     setSearchQuery(sug.label);
     handleSearchGenerate(null, sug.label);
   };
@@ -133,12 +139,16 @@ export default function Quiz() {
     const effectiveQuery = (queryOverride !== null ? queryOverride : searchQuery).trim();
     const queryToUse = effectiveQuery || topic.trim();
     if (!queryToUse) {
-      setError("Please enter a subject, topic, concept, or document to generate a quiz (e.g. DBMS – Normalization, Java – Inheritance).");
+      setError("Please enter a subject, topic, concept, or document to generate a quiz (e.g. Machine Learning, DBMS – Normalization, Java Inheritance).");
       return;
     }
 
+    // Clear all previous quiz state before generating a fresh topic-specific quiz
     setError("");
+    setLimitError(null);
     setLoading(true);
+    setQuestions(null);
+    setToken(null);
     setSubmitted(false);
     setResult(null);
     setAnswers({});
@@ -147,13 +157,13 @@ export default function Quiz() {
     setAdaptiveNote("");
     setMaterialStatus(null);
     setShowSuggestions(false);
+    setSelectedSubject("");
+    setTopic(queryToUse);
 
     try {
       const { data } = await api.get("/api/v1/quizzes", {
         params: {
           search: queryToUse,
-          subject: selectedSubject,
-          topic: topic.trim() || queryToUse,
           difficulty: difficulty === "auto" ? undefined : difficulty,
           count,
         },
@@ -162,35 +172,61 @@ export default function Quiz() {
       if (data.questions && data.questions.length > 0) {
         setQuestions(data.questions);
         setToken(data._token || null);
-        if (data.subject) setSelectedSubject(data.subject);
-        if (data.topic) setTopic(data.topic);
-        if (data.materialStatus) setMaterialStatus(data.materialStatus);
-        if (data.adaptiveReason) setAdaptiveNote(data.adaptiveReason);
+        setSelectedSubject(data.subject || "");
+        setTopic(data.topic || queryToUse);
+        setMaterialStatus(data.materialStatus || null);
+        setAdaptiveNote(data.adaptiveReason || "");
+        refreshSubscription();
       } else {
-        throw new Error("No questions available for this topic");
+        throw new Error(`No quiz questions could be generated for "${queryToUse}".`);
       }
     } catch (err) {
-      try {
-        const { data } = await api.post("/api/quiz/generate", {
-          query: queryToUse,
-          subject: selectedSubject,
-          topic: queryToUse,
-          difficulty: difficulty === "auto" ? undefined : difficulty,
-          count,
+      const status = err?.response?.status;
+      if (status === 402 || err?.response?.data?.code === "PLAN_LIMIT_REACHED") {
+        const errData = err.response.data;
+        setLimitError({
+          message: errData.detail || errData.error,
+          recommendedUpgradePlan: errData.recommendedUpgradePlan || "pro",
         });
-        if (data.questions && data.questions.length > 0) {
-          setQuestions(data.questions);
-          setToken(data._token || null);
-          if (data.subject) setSelectedSubject(data.subject);
-          if (data.topic) setTopic(data.topic);
-          if (data.materialStatus) setMaterialStatus(data.materialStatus);
-        } else {
-          throw new Error("Failed to generate quiz questions");
-        }
-      } catch (fallbackErr) {
-        setError(fallbackErr.response?.data?.error || fallbackErr.message || "Failed to load quiz");
+        setError(errData.error || err.message);
         setQuestions(null);
+        setToken(null);
+        setLoading(false);
+        return;
       }
+      if (!status || status === 404) {
+        try {
+          const { data } = await api.post("/api/quiz/generate", {
+            query: queryToUse,
+            topic: queryToUse,
+            difficulty: difficulty === "auto" ? undefined : difficulty,
+            count,
+          });
+          if (data.questions && data.questions.length > 0) {
+            setQuestions(data.questions);
+            setToken(data._token || null);
+            setSelectedSubject(data.subject || "");
+            setTopic(data.topic || queryToUse);
+            setMaterialStatus(data.materialStatus || null);
+            setAdaptiveNote(data.adaptiveReason || "");
+            refreshSubscription();
+            return;
+          }
+          throw new Error(`Failed to generate quiz questions for "${queryToUse}".`);
+        } catch (fallbackErr) {
+          setError(
+            fallbackErr.response?.data?.error ||
+              fallbackErr.message ||
+              `Failed to generate quiz for "${queryToUse}".`
+          );
+          setQuestions(null);
+          setToken(null);
+          return;
+        }
+      }
+      setError(err.response?.data?.error || err.message || `Failed to load quiz for "${queryToUse}".`);
+      setQuestions(null);
+      setToken(null);
     } finally {
       setLoading(false);
     }
@@ -279,7 +315,7 @@ export default function Quiz() {
       });
 
       const payload = {
-        subject: selectedSubject,
+        subject: selectedSubject || "General",
         topic: topic.trim(),
         difficulty,
         quizMode,
@@ -333,6 +369,13 @@ export default function Quiz() {
   const answeredCount = Object.keys(answers).length;
   const totalCount = questions ? questions.length : 0;
   const progressPct = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
+  const quizHeadingLabel =
+    selectedSubject &&
+    topic &&
+    selectedSubject.toLowerCase() !== topic.toLowerCase() &&
+    selectedSubject.toLowerCase() !== "general"
+      ? `${selectedSubject} · ${topic}`
+      : topic || selectedSubject || "Practice Quiz";
 
   return (
     <div className="space-y-8 animate-fade-in max-w-4xl mx-auto">
@@ -351,10 +394,13 @@ export default function Quiz() {
             AI Practice Quiz
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Assess your understanding in Java, DBMS, and Python with diagnostic explanations and automatic weak-topic flagging.
+            Search any subject or topic to practice with AI-generated questions, diagnostic explanations, and automatic weak-topic flagging.
           </p>
         </div>
+        <QuotaPill label="AI Quizzes" quota={usage?.quotas?.aiQuiz} />
       </div>
+
+      <UpgradePromptBanner limitError={limitError} onDismiss={() => setLimitError(null)} />
 
       {error && (
         <div className="p-4 rounded-xl border border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-950/30 text-xs text-red-600 dark:text-red-400">
@@ -448,12 +494,13 @@ export default function Quiz() {
                 Quick examples:
               </span>
               {[
+                "Machine Learning",
+                "Neural Networks",
                 "DBMS – Normalization",
                 "Java – Inheritance",
                 "Python – Functions",
                 "Operating Systems – Deadlocks",
                 "Computer Networks – TCP/IP",
-                "SQL vs MongoDB",
               ].map((pill) => (
                 <button
                   key={pill}
@@ -578,7 +625,7 @@ export default function Quiz() {
           <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-4.5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 text-xs">
               <span className="font-bold text-slate-900 dark:text-white">
-                {selectedSubject} · {topic}
+                {quizHeadingLabel}
               </span>
               <span className="text-slate-300 dark:text-slate-700">|</span>
               <span className="text-slate-500 dark:text-slate-400">
@@ -742,7 +789,7 @@ export default function Quiz() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Assessment Report · {selectedSubject} ({topic})
+                  Assessment Report · {quizHeadingLabel}
                 </span>
                 <div className="mt-2 flex items-baseline gap-3">
                   <span className="text-4xl sm:text-5xl font-black text-slate-900 dark:text-white">
@@ -824,8 +871,15 @@ export default function Quiz() {
                 type="button"
                 onClick={() => {
                   setQuestions(null);
+                  setToken(null);
                   setSubmitted(false);
                   setResult(null);
+                  setAnswers({});
+                  setCurrentIndex(0);
+                  setFeedbackSent({});
+                  setAdaptiveNote("");
+                  setMaterialStatus(null);
+                  setError("");
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50"
               >
@@ -996,7 +1050,11 @@ export default function Quiz() {
                         {new Date(a.createdAt).toLocaleDateString()}
                       </td>
                       <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                        {a.subject ? `${a.subject} · ` : ""}
+                        {a.subject &&
+                        a.subject.toLowerCase() !== (a.topic || "").toLowerCase() &&
+                        a.subject.toLowerCase() !== "general"
+                          ? `${a.subject} · `
+                          : ""}
                         {a.topic}
                       </td>
                       <td className="py-3 px-3 font-mono">

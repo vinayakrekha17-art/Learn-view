@@ -5,11 +5,11 @@
 export function generateInterpretations(analytics) {
   if (!analytics) return [];
 
-  const { weekly, subjects, attentionSubjects } = analytics;
+  const { weekly, subjects = [], attentionSubjects = [] } = analytics;
   const interpretations = [];
 
   // 1. Overall Weekly Goal Interpretation
-  if (weekly.progressPct >= 100) {
+  if (weekly.goalHours > 0 && weekly.progressPct >= 100) {
     interpretations.push({
       id: "interp_weekly_goal",
       category: "Weekly Goal",

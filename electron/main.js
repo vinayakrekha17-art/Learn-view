@@ -90,7 +90,7 @@ function createMainWindow() {
     height: 850,
     minWidth: 960,
     minHeight: 640,
-    title: "Learn Weave",
+    title: "LearnView",
     backgroundColor: "#020617",
     show: false,
     webPreferences: {
@@ -191,12 +191,12 @@ function createTray() {
     },
     { type: "separator" },
     {
-      label: "Quit Learn Weave",
+      label: "Quit LearnView",
       click: () => app.quit(),
     },
   ]);
 
-  tray.setToolTip("Learn Weave - All-in-One Learning Assistant");
+  tray.setToolTip("LearnView — AI-Powered Learning Platform | Learn Smarter. Grow Faster.");
   tray.setContextMenu(contextMenu);
 
   tray.on("double-click", () => {
@@ -225,7 +225,7 @@ app.whenReady().then(async () => {
     createWidgetWindow();
     createTray();
     showNotification(
-      "Learn Weave",
+      "LearnView",
       "Floating study timer is active! It stays on top of all desktop apps."
     );
   } catch (err) {

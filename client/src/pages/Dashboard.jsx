@@ -302,7 +302,7 @@ export default function Dashboard() {
           <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 p-4">
               <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-1">
-                Why StudySense Recommends This:
+                Why LearnView Recommends This:
               </span>
               <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
                 {nextAction.reason}

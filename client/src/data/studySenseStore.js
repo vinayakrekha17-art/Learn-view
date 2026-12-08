@@ -23,14 +23,14 @@ function getStored(key) {
   return localStorage.getItem(legacyKey);
 }
 
-// Realistic baseline academic seed data
+// Empty baseline student profile (populated exclusively from authenticated user account)
 const SEED_STUDENT = {
-  id: "std_vinayak_1",
-  name: "Vinayak Sharma",
-  email: "vinayak.sharma@university.edu",
-  studyGoal: "Master Core Computer Science & Crack Technical Interviews with 9+ CGPA",
-  semester: "6th Semester B.Tech CSE",
-  institution: "National Institute of Technology"
+  id: "",
+  name: "",
+  email: "",
+  studyGoal: "",
+  semester: "",
+  institution: ""
 };
 
 const SEED_SUBJECTS = [

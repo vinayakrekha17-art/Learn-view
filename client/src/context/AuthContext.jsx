@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, useEffect } from "react";
+import { createContext, useContext, useMemo, useState, useEffect, useCallback } from "react";
 import api from "../api/client";
 
 const AuthContext = createContext(null);
@@ -12,28 +12,61 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const t = localStorage.getItem(STORAGE_TOKEN);
     const u = localStorage.getItem(STORAGE_USER);
-    if (t && u) {
-      try {
-        setToken(t);
-        setUser(JSON.parse(u));
-        // Refresh profile in background to get latest fields (semester, institution)
-        api
-          .get("/api/auth/me")
-          .then(({ data }) => {
-            if (data?.user) {
-              setUser(data.user);
-              localStorage.setItem(STORAGE_USER, JSON.stringify(data.user));
-            }
-          })
-          .catch(() => {});
-      } catch {
-        localStorage.removeItem(STORAGE_TOKEN);
-        localStorage.removeItem(STORAGE_USER);
-      }
+
+    if (!t || !u) {
+      localStorage.removeItem(STORAGE_TOKEN);
+      localStorage.removeItem(STORAGE_USER);
+      setReady(true);
+      return;
     }
-    setReady(true);
+
+    try {
+      const parsedUser = JSON.parse(u);
+      // Verify session token with backend before allowing protected routes
+      api
+        .get("/api/auth/me")
+        .then(({ data }) => {
+          if (!active) return;
+          if (data?.user) {
+            setToken(t);
+            setUser(data.user);
+            localStorage.setItem(STORAGE_USER, JSON.stringify(data.user));
+          } else {
+            localStorage.removeItem(STORAGE_TOKEN);
+            localStorage.removeItem(STORAGE_USER);
+            setToken(null);
+            setUser(null);
+          }
+        })
+        .catch((err) => {
+          if (!active) return;
+          const status = err?.response?.status;
+          if (status === 401 || status === 403 || status === 404) {
+            localStorage.removeItem(STORAGE_TOKEN);
+            localStorage.removeItem(STORAGE_USER);
+            setToken(null);
+            setUser(null);
+          } else {
+            // Preserve valid local session only on transient network error
+            setToken(t);
+            setUser(parsedUser);
+          }
+        })
+        .finally(() => {
+          if (active) setReady(true);
+        });
+    } catch {
+      localStorage.removeItem(STORAGE_TOKEN);
+      localStorage.removeItem(STORAGE_USER);
+      setReady(true);
+    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, password, rememberMe = true) => {
@@ -46,12 +79,18 @@ export function AuthProvider({ children }) {
   };
 
   const signup = async ({ name, email, password, confirmPassword }) => {
-    const { data } = await api.post("/api/auth/signup", { name, email, password, confirmPassword });
-    localStorage.setItem(STORAGE_TOKEN, data.token);
-    localStorage.setItem(STORAGE_USER, JSON.stringify(data.user));
-    setToken(data.token);
-    setUser(data.user);
-    return data.user;
+    // Registration must NEVER auto-authenticate or store a session token
+    localStorage.removeItem(STORAGE_TOKEN);
+    localStorage.removeItem(STORAGE_USER);
+    setToken(null);
+    setUser(null);
+    const { data } = await api.post("/api/auth/signup", {
+      name,
+      email,
+      password,
+      confirmPassword,
+    });
+    return data;
   };
 
   const forgotPassword = async (email) => {
@@ -79,7 +118,17 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const refreshProfile = useCallback(async () => {
+    const { data } = await api.get("/api/auth/me");
+    if (data?.user) {
+      localStorage.setItem(STORAGE_USER, JSON.stringify(data.user));
+      setUser(data.user);
+    }
+    return data?.user || null;
+  }, []);
+
   const logout = () => {
+    api.post("/api/auth/logout").catch(() => {});
     localStorage.removeItem(STORAGE_TOKEN);
     localStorage.removeItem(STORAGE_USER);
     setToken(null);
@@ -97,6 +146,7 @@ export function AuthProvider({ children }) {
       forgotPassword,
       resetPassword,
       updateProfile,
+      refreshProfile,
       logout,
     }),
     [user, token, ready]

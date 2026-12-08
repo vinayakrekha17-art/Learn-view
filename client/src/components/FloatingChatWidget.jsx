@@ -41,7 +41,7 @@ Parameter update: $\\theta := \\theta - \\alpha \\nabla J(\\theta)$
 - **Learning rate ($\\alpha$):** Too high causes oscillation/divergence; too low converges slowly.
 - **Tip:** Use adaptive optimizers like Adam for robust training.`;
   }
-  return `### 🤖 Learn Weave Academic Tutor
+  return `### 🤖 LearnView Academic Tutor
 Here is a structured explanation for **"${query}"**:
 1. **Definition & Core Law:** Formulate the fundamental principle and assumptions.
 2. **Key Formulas / Architecture:** Examine boundary conditions, time/space trade-offs.
@@ -55,7 +55,7 @@ export default function FloatingChatWidget() {
     {
       role: "assistant",
       content:
-        "Hi! I'm your Learn Weave AI Tutor. Ask me any doubt on Math, DBMS, OS, Networks, or Machine Learning!",
+        "Hi! I'm your LearnView AI Tutor. Ask me any doubt on Math, DBMS, OS, Networks, or Machine Learning!",
     },
   ]);
   const [loading, setLoading] = useState(false);
@@ -71,13 +71,14 @@ export default function FloatingChatWidget() {
 
   // Expose global open helper so any card or button can trigger the floating chatbot
   useEffect(() => {
-    window.openLearnWeaveChat = window.openStudySenseChat = (initialPrompt = "") => {
+    window.openLearnViewChat = window.openLearnWeaveChat = window.openStudySenseChat = (initialPrompt = "") => {
       setIsOpen(true);
       if (initialPrompt) {
         setInput(initialPrompt);
       }
     };
     return () => {
+      delete window.openLearnViewChat;
       delete window.openLearnWeaveChat;
       delete window.openStudySenseChat;
     };
@@ -157,7 +158,7 @@ export default function FloatingChatWidget() {
               </span>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                  Learn Weave AI Tutor
+                  LearnView AI Tutor
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 </div>
                 <div className="text-[10px] text-slate-400">Ask any academic concept or doubt</div>

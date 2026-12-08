@@ -1,11 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { User, Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import { LearnViewMark } from "../components/LearnViewLogo";
 
 export default function Signup() {
   const { signup, isAuthenticated, ready } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const selectedPlan = searchParams.get("plan");
+  const selectedCycle = searchParams.get("cycle") === "yearly" ? "yearly" : "monthly";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -52,6 +56,11 @@ export default function Signup() {
     e.preventDefault();
     setError("");
 
+    if (!name.trim()) {
+      setError("Full Name is required.");
+      return;
+    }
+
     if (!isValidEmail(email)) {
       setError("Please enter a valid email address.");
       return;
@@ -69,13 +78,23 @@ export default function Signup() {
 
     setLoading(true);
     try {
-      await signup({
+      const data = await signup({
         name: name.trim(),
         email: email.trim(),
         password,
         confirmPassword,
       });
-      navigate("/dashboard", { replace: true });
+      const isPaidIntent = selectedPlan === "pro" || selectedPlan === "premium";
+      navigate("/login", {
+        replace: true,
+        state: {
+          registrationSuccess:
+            data?.message || "Registration successful! Please log in with your credentials.",
+          ...(isPaidIntent
+            ? { from: `/billing?plan=${selectedPlan}&cycle=${selectedCycle}` }
+            : {}),
+        },
+      });
     } catch (err) {
       const msg =
         err.response?.data?.error ||
@@ -92,15 +111,21 @@ export default function Signup() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#243B80] dark:bg-[#6366F1] text-white font-black text-xl shadow-md shadow-indigo-600/20 mb-3">
-            S
-          </div>
+          <LearnViewMark size="lg" className="mb-3" />
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Create Your Account
+            Create Your LearnView Account
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Join StudySense to track habits, master concepts, and ace your coursework.
+          <p className="mt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+            Learn Smarter. Grow Faster.
           </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Join LearnView to generate academic notes, practice quizzes, watch educational videos, and track your study progress.
+          </p>
+          {(selectedPlan === "pro" || selectedPlan === "premium") && (
+            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+              Selected Plan: <span className="uppercase">{selectedPlan}</span> ({selectedCycle}) — activate after login
+            </div>
+          )}
         </div>
 
         {/* Form Card */}
@@ -128,7 +153,7 @@ export default function Signup() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Alex Morgan"
+                placeholder="Enter your full name"
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-10 pr-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-indigo-500"
               />
             </div>
@@ -147,7 +172,7 @@ export default function Signup() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="alex.m@university.edu"
+                placeholder="you@example.com"
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-10 pr-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-indigo-500"
               />
             </div>
@@ -258,7 +283,7 @@ export default function Signup() {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading || !passwordsMatch || password.length < 8}
+            disabled={loading}
             className="w-full mt-2 rounded-xl bg-[#243B80] dark:bg-[#6366F1] py-2.5 text-xs font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-[#1d3068] dark:hover:bg-[#4f46e5] disabled:opacity-50 transition flex items-center justify-center gap-1.5"
           >
             {loading ? "Creating Account..." : "Create Account"}

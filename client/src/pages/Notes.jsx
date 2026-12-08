@@ -1,1012 +1,1480 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../api/client";
+import { useTheme } from "../context/ThemeContext";
+import { useSubscription } from "../context/SubscriptionContext";
+import UpgradePromptBanner, { QuotaPill } from "../components/UpgradePromptBanner";
 import { generateAcademicPdf } from "../lib/pdfGenerator";
-import MarkdownRenderer from "../components/MarkdownRenderer";
+import { ragNoteToMarkdown } from "../lib/ragNotesMarkdown";
 import {
-  Sparkles,
-  Search,
+  RagDiagramFigure,
+  RagExamPointsSection,
+  RagImageFigure,
+  RagPracticeQuestionsSection,
+  RagQuickRevisionSection,
+  RagRichText,
+} from "../components/RagNotesBlocks";
+import {
+  AlertCircle,
   BookOpen,
-  FileText,
+  Check,
+  ChevronDown,
+  Copy,
+  Database,
   Download,
-  Bookmark,
-  Trash2,
   Edit3,
+  FileCode2,
+  FileText,
+  Layers,
   RefreshCw,
   Save,
-  Check,
-  Copy,
-  ExternalLink,
-  ChevronRight,
-  Filter,
-  GraduationCap,
-  Layers,
-  Clock,
-  Video,
-  X,
-  FileDown,
-  Eye,
+  Sparkles,
+  Trash2,
+  Upload,
 } from "lucide-react";
 
-const POPULAR_TOPICS = [
-  "Database Normalization (1NF, 2NF, 3NF, BCNF)",
-  "QuickSort vs MergeSort Complexity",
-  "TCP/IP vs OSI 7-Layer Architecture",
-  "Process Synchronization & Semaphores",
-  "Neural Networks Backpropagation",
-  "Object-Oriented Design Patterns",
-];
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
-const SUBJECT_OPTIONS = [
-  "General",
-  "Computer Science & Engineering",
-  "Information Technology",
-  "Data Structures & Algorithms",
-  "Database Management (DBMS)",
+const SUBJECT_SUGGESTIONS = [
+  "C Programming",
+  "Python Programming",
+  "Data Structures and Algorithms",
+  "Database Management Systems (DBMS)",
   "Operating Systems",
   "Computer Networks",
-  "Artificial Intelligence & ML",
+  "Artificial Intelligence & Machine Learning",
+  "Engineering Mathematics",
+  "Digital Electronics",
   "Software Engineering",
-  "Mathematics & Statistics",
-  "Physics",
-  "Electrical Engineering",
-  "Business & Management",
 ];
 
-export default function Notes() {
-  const [activeTab, setActiveTab] = useState("generate"); // "generate" | "saved"
+const UNIT_SUGGESTIONS = [
+  "Unit 1",
+  "Unit 2",
+  "Unit 3",
+  "Unit 4",
+  "Unit 5",
+  "Module 1",
+  "Module 2",
+  "Module 3",
+];
 
-  // Generation state
+const SAMPLE_TOPICS = [
+  {
+    label: "Operators in C (in docs/)",
+    subject: "C Programming",
+    unit: "Module 2",
+    topic: "Operators, Type Conversion and Type Casting in C",
+  },
+  {
+    label: "Binary Search",
+    subject: "Data Structures and Algorithms",
+    unit: "Unit 2",
+    topic: "Binary Search",
+  },
+  {
+    label: "SQL Joins",
+    subject: "Database Management Systems (DBMS)",
+    unit: "Unit 3",
+    topic: "SQL Joins and Subqueries",
+  },
+  {
+    label: "Eigenvalues & Eigenvectors",
+    subject: "Engineering Mathematics",
+    unit: "Unit 1",
+    topic: "Eigenvalues and Eigenvectors",
+  },
+  {
+    label: "JK Flip-Flop",
+    subject: "Digital Electronics",
+    unit: "Unit 2",
+    topic: "JK Flip-Flop and Sequential Circuits",
+  },
+];
+
+function groupBlocksIntoSections(blocks = []) {
+  const sections = [];
+  let current = { id: "section-intro", headingIndex: null, title: null, items: [] };
+
+  blocks.forEach((block, index) => {
+    if (block.type === "heading" && (block.level || 2) === 2) {
+      if (current.items.length > 0 || current.headingIndex !== null) {
+        sections.push(current);
+      }
+      current = {
+        id: `sec-${index}`,
+        headingIndex: index,
+        title: block.text || `Section ${sections.length + 1}`,
+        items: [],
+      };
+    } else {
+      current.items.push({ block, index });
+    }
+  });
+
+  if (current.items.length > 0 || current.headingIndex !== null) {
+    sections.push(current);
+  }
+  return sections;
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export default function Notes() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const { usage, refreshSubscription } = useSubscription();
+  const [limitError, setLimitError] = useState(null);
+
+  // System status & KB
+  const [health, setHealth] = useState(null);
+  const [healthState, setHealthState] = useState("checking"); // "checking" | "ready" | "warn" | "offline"
+  const [docs, setDocs] = useState([]);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+
+  // Generation controls
+  const [subject, setSubject] = useState("");
+  const [unit, setUnit] = useState("");
   const [topic, setTopic] = useState("");
-  const [subject, setSubject] = useState("Computer Science & Engineering");
-  const [difficulty, setDifficulty] = useState("intermediate");
-  const [generatedNotes, setGeneratedNotes] = useState("");
-  const [activeNoteDoc, setActiveNoteDoc] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [level, setLevel] = useState("Beginner");
+  const [depth, setDepth] = useState("comprehensive");
+  const [textModel, setTextModel] = useState("");
+  const [includeDiagrams, setIncludeDiagrams] = useState(true);
+  const [includeImages, setIncludeImages] = useState(true);
+  const [strictRag, setStrictRag] = useState(false);
+
+  // Generation progress & error
+  const [generating, setGenerating] = useState(false);
+  const [progressMsg, setProgressMsg] = useState("");
   const [error, setError] = useState("");
-  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Active note & Saved notes
+  const [currentNote, setCurrentNote] = useState(null);
+  const [savedNotes, setSavedNotes] = useState([]);
+  const [allExpanded, setAllExpanded] = useState(true);
+  const [showAnswers, setShowAnswers] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pdfExporting, setPdfExporting] = useState(false);
+  const [regenSectionIdx, setRegenSectionIdx] = useState(null);
 
-  // Edit generated note inline mode
-  const [isEditingGenerated, setIsEditingGenerated] = useState(false);
-  const [editableNotesContent, setEditableNotesContent] = useState("");
+  // Inline Edit Mode
+  const [editMode, setEditMode] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [editOverview, setEditOverview] = useState("");
+  const [editKeyPoints, setEditKeyPoints] = useState("");
+  const [editConclusion, setEditConclusion] = useState("");
+  const [editBlocks, setEditBlocks] = useState([]);
+  const [savingEdits, setSavingEdits] = useState(false);
 
-  // Saved notes state
-  const [savedNotes, setSavedNotes] = useState([]);
-  const [savedLoading, setSavedLoading] = useState(false);
-  const [savedSearchQuery, setSavedSearchQuery] = useState("");
-  const [filterSubject, setFilterSubject] = useState("All");
-  const [filterDifficulty, setFilterDifficulty] = useState("All");
-  const [filterType, setFilterType] = useState("All");
+  const documentRef = useRef(null);
 
-  // Modal view / edit for saved notes
-  const [selectedNote, setSelectedNote] = useState(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editFormData, setEditFormData] = useState({
-    topic: "",
-    subject: "",
-    difficulty: "intermediate",
-    content: "",
-  });
-  const [modalUpdating, setModalUpdating] = useState(false);
-
-  // Load saved notes
-  const fetchSavedNotes = async () => {
+  const loadHealth = useCallback(async () => {
     try {
-      setSavedLoading(true);
-      const { data } = await api.get("/api/notes");
-      setSavedNotes(data.notes || []);
-    } catch (err) {
-      console.error("Failed to load saved notes:", err);
-    } finally {
-      setSavedLoading(false);
+      const { data } = await api.get("/api/rag-studio/health");
+      setHealth(data);
+      setDocs(data.documents || []);
+      setHealthState(data.geminiConfigured ? "ready" : "warn");
+    } catch {
+      setHealth(null);
+      setHealthState("offline");
     }
-  };
-
-  useEffect(() => {
-    fetchSavedNotes();
   }, []);
 
-  // Generate Notes Handler
-  const handleGenerate = async (e, customTopic = null) => {
-    if (e) e.preventDefault();
-    const queryTopic = (customTopic || topic).trim();
-    if (!queryTopic) {
-      setError("Please enter a topic or concept to generate notes.");
+  const loadSavedNotes = useCallback(async () => {
+    try {
+      const { data } = await api.get("/api/rag-studio/notes");
+      setSavedNotes(data.data || []);
+    } catch {
+      setSavedNotes([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHealth();
+    loadSavedNotes();
+  }, [loadHealth, loadSavedNotes]);
+
+  const applyNoteState = useCallback(
+    (note) => {
+      setCurrentNote(note);
+      setEditMode(false);
+      setAllExpanded(true);
+      if (note?.subject) setSubject(note.subject);
+      if (note?.unit !== undefined) setUnit(note.unit || "");
+      if (note?.topic) setTopic(note.topic);
+      if (note?.level) setLevel(note.level);
+      loadSavedNotes();
+    },
+    [loadSavedNotes]
+  );
+
+  const openSavedNote = async (noteId) => {
+    setError("");
+    try {
+      const { data } = await api.get(`/api/rag-studio/notes/${encodeURIComponent(noteId)}`);
+      if (!data.success) throw new Error(data.detail || "Failed to load note.");
+      applyNoteState(data.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || "Failed to load note.");
+    }
+  };
+
+  const deleteSavedNote = async (noteId) => {
+    setError("");
+    try {
+      await api.delete(`/api/rag-studio/notes/${encodeURIComponent(noteId)}`);
+      if (currentNote?.id === noteId) {
+        setCurrentNote(null);
+        setEditMode(false);
+      }
+      await loadSavedNotes();
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || "Failed to delete note.");
+    }
+  };
+
+  const handleGenerate = async (overrideLevel = null) => {
+    const cleanTopic = topic.trim();
+    const targetLevel = overrideLevel || level;
+    if (cleanTopic.length < 2) {
+      setError("Please enter a valid topic (at least 2 characters).");
       return;
     }
-
-    if (customTopic) setTopic(customTopic);
+    if (overrideLevel) setLevel(overrideLevel);
 
     setError("");
-    setLoading(true);
-    setSaveSuccess(false);
-    setIsEditingGenerated(false);
+    setLimitError(null);
+    setEditMode(false);
+    setGenerating(true);
+    setProgressMsg("Connecting to RAG & Gemini pipeline...");
 
     try {
-      const { data } = await api.post("/api/notes/generate", {
-        topic: queryTopic,
-        subject,
-        difficulty,
-        save: true,
+      const token = localStorage.getItem("sa_token");
+      const response = await fetch(`${API_BASE}/api/rag-studio/notes/generate-stream`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          topic: cleanTopic,
+          subject: subject.trim() || "General",
+          unit: unit.trim(),
+          level: targetLevel,
+          depth,
+          textModel: textModel || null,
+          strictRag,
+          includeDiagrams,
+          includeImages,
+        }),
       });
 
-      setGeneratedNotes(data.notes);
-      setActiveNoteDoc(data.note || null);
-      setEditableNotesContent(data.notes);
-      setSaveSuccess(true);
-      await fetchSavedNotes();
-    } catch (err) {
-      setError(
-        err.response?.data?.error ||
-          err.message ||
-          "Failed to generate notes. Please check your connection or Gemini API key."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Save / Update Note to Database
-  const handleSaveNotes = async () => {
-    if (!generatedNotes.trim() && !editableNotesContent.trim()) return;
-    try {
-      const contentToSave = isEditingGenerated ? editableNotesContent : generatedNotes;
-      if (activeNoteDoc?._id) {
-        const { data } = await api.put(`/api/notes/${activeNoteDoc._id}`, {
-          content: contentToSave,
-          topic: activeNoteDoc.topic || topic,
-          subject,
-          difficulty,
-        });
-        setActiveNoteDoc(data.note);
-      } else {
-        const { data } = await api.post("/api/notes", {
-          topic: topic.trim() || "Study Notes",
-          content: contentToSave,
-          subject,
-          difficulty,
-          noteType: "ai_generated",
-        });
-        setActiveNoteDoc(data.note);
+      if (!response.ok || !response.body) {
+        const errData = await response.json().catch(() => ({}));
+        if (response.status === 402 || errData.code === "PLAN_LIMIT_REACHED") {
+          setLimitError({
+            message: errData.detail || errData.error,
+            recommendedUpgradePlan: errData.recommendedUpgradePlan || "pro",
+          });
+        }
+        throw new Error(errData.detail || errData.error || "Failed to generate notes.");
       }
-      setGeneratedNotes(contentToSave);
-      setIsEditingGenerated(false);
-      setSaveSuccess(true);
-      await fetchSavedNotes();
-      setTimeout(() => setSaveSuccess(false), 3000);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() || "";
+
+        for (const frame of frames) {
+          const lines = frame.split("\n");
+          let eventName = "message";
+          let dataStr = "";
+          for (const line of lines) {
+            if (line.startsWith("event:")) eventName = line.slice(6).trim();
+            if (line.startsWith("data:")) dataStr += line.slice(5).trim();
+          }
+          if (!dataStr) continue;
+          const parsed = JSON.parse(dataStr);
+
+          if (eventName === "progress") {
+            setProgressMsg(parsed.message || "Working...");
+          } else if (eventName === "complete") {
+            applyNoteState(parsed.data);
+            refreshSubscription();
+          } else if (eventName === "error") {
+            throw new Error(parsed.message || "Generation failed.");
+          }
+        }
+      }
     } catch (err) {
-      setError(err.response?.data?.error || "Failed to save note.");
+      setError(err.message || "Failed to generate notes.");
+    } finally {
+      setGenerating(false);
+      setProgressMsg("");
     }
   };
 
-  // Copy Notes
-  const handleCopy = () => {
-    const text = isEditingGenerated ? editableNotesContent : generatedNotes;
-    if (!text) return;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleDocUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setLimitError(null);
+    setUploadingDoc(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const { data } = await api.post("/api/rag-studio/docs/upload", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      if (!data.success) throw new Error(data.detail || "Upload failed");
+      await loadHealth();
+      refreshSubscription();
+    } catch (err) {
+      const errData = err.response?.data;
+      if (err.response?.status === 402 || errData?.code === "PLAN_LIMIT_REACHED") {
+        setLimitError({
+          message: errData.detail || errData.error,
+          recommendedUpgradePlan: errData.recommendedUpgradePlan || "pro",
+        });
+      }
+      setError(errData?.detail || errData?.error || err.message || "Document upload failed.");
+    } finally {
+      setUploadingDoc(false);
+    }
   };
 
-  // Download Academic PDF with Clean Multi-Page Flow
-  const handleDownloadPdf = async (noteToExport = null) => {
-    const title = noteToExport ? noteToExport.topic : activeNoteDoc?.topic || topic || "StudySense-Notes";
-    const content = noteToExport ? noteToExport.content : isEditingGenerated ? editableNotesContent : generatedNotes;
-    const sub = noteToExport ? noteToExport.subject : subject;
-    const diff = noteToExport ? noteToExport.difficulty : difficulty;
-
-    if (!content) return;
-
+  const handleDocDelete = async (docName) => {
+    setError("");
     try {
-      setPdfExporting(true);
-      await generateAcademicPdf({
-        title: title || "Academic Study Notes",
-        subject: sub || "General",
-        author: `StudySense AI (Level: ${String(diff).toUpperCase()})`,
-        date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
-        content: content,
-        docType: "AI Academic Notes",
-        filename: (title || "studysense-notes").replace(/[^a-z0-9-_ ]/gi, "").trim() || "studysense-notes",
-      });
+      await api.delete(`/api/rag-studio/docs/${encodeURIComponent(docName)}`);
+      await loadHealth();
     } catch (err) {
-      console.error("PDF generation failed:", err);
+      setError(err.response?.data?.detail || err.message || "Failed to remove document.");
+    }
+  };
+
+  const enterEditMode = () => {
+    if (!currentNote) return;
+    setEditTitle(currentNote.title || "");
+    setEditOverview(currentNote.overview || "");
+    setEditKeyPoints((currentNote.keyPoints || []).join("\n"));
+    setEditConclusion(currentNote.conclusion || "");
+    setEditBlocks(structuredClone(currentNote.blocks || []));
+    setEditMode(true);
+  };
+
+  const handleSaveEdits = async () => {
+    if (!currentNote) return;
+    setSavingEdits(true);
+    setError("");
+    try {
+      const { data } = await api.put(`/api/rag-studio/notes/${encodeURIComponent(currentNote.id)}`, {
+        title: editTitle,
+        overview: editOverview,
+        keyPoints: editKeyPoints
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        conclusion: editConclusion,
+        blocks: editBlocks,
+      });
+      if (!data.success) throw new Error(data.detail || "Could not save edits.");
+      applyNoteState(data.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || "Could not save edits.");
+    } finally {
+      setSavingEdits(false);
+    }
+  };
+
+  const handleRegenerateSection = async (sectionIndex) => {
+    if (!currentNote) return;
+    const instruction = window.prompt(
+      "Optional instruction for regenerating this section (leave blank for general improvement):",
+      ""
+    );
+    if (instruction === null) return;
+    setError("");
+    setRegenSectionIdx(sectionIndex);
+    try {
+      const { data } = await api.post(
+        `/api/rag-studio/notes/${encodeURIComponent(currentNote.id)}/regenerate-section`,
+        { sectionIndex, instruction }
+      );
+      if (!data.success) throw new Error(data.detail || "Section regeneration failed.");
+      applyNoteState(data.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || "Section regeneration failed.");
+    } finally {
+      setRegenSectionIdx(null);
+    }
+  };
+
+  const handleRegenerateDiagram = async (blockIndex) => {
+    if (!currentNote) return;
+    setError("");
+    try {
+      const { data } = await api.post(
+        `/api/rag-studio/notes/${encodeURIComponent(currentNote.id)}/regenerate-diagram`,
+        { blockIndex }
+      );
+      if (!data.success) throw new Error(data.detail || "Diagram regeneration failed.");
+      applyNoteState(data.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || "Diagram regeneration failed.");
+    }
+  };
+
+  const handleSaveCustomMermaid = async (blockIndex, customMermaid) => {
+    if (!currentNote) return;
+    setError("");
+    const updatedBlocks = structuredClone(currentNote.blocks || []);
+    if (!updatedBlocks[blockIndex]) return;
+    updatedBlocks[blockIndex].mermaid = customMermaid;
+    try {
+      const { data } = await api.put(`/api/rag-studio/notes/${encodeURIComponent(currentNote.id)}`, {
+        blocks: updatedBlocks,
+      });
+      if (!data.success) throw new Error(data.detail || "Failed to update diagram.");
+      applyNoteState(data.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || "Failed to update diagram.");
+    }
+  };
+
+  const handleRegenerateImage = async (blockIndex) => {
+    if (!currentNote) return;
+    setError("");
+    try {
+      const { data } = await api.post(
+        `/api/rag-studio/notes/${encodeURIComponent(currentNote.id)}/regenerate-image`,
+        { blockIndex }
+      );
+      if (!data.success) throw new Error(data.detail || "Illustration regeneration failed.");
+      applyNoteState(data.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || err.message || "Illustration regeneration failed.");
+    }
+  };
+
+  const handleCopyMarkdown = () => {
+    if (!currentNote) return;
+    navigator.clipboard.writeText(ragNoteToMarkdown(currentNote));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const handleExportHtml = async () => {
+    if (!currentNote || !documentRef.current) return;
+    const clone = documentRef.current.cloneNode(true);
+    clone.querySelectorAll(".print\\:hidden").forEach((el) => el.remove());
+    clone.querySelectorAll("details").forEach((d) => d.setAttribute("open", ""));
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>${currentNote.title || "LearnView Study Notes"}</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 32px auto; padding: 0 20px; color: #111827; line-height: 1.65; }
+  h1, h2, h3 { color: #0f172a; }
+  figure { margin: 20px 0; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; break-inside: avoid; }
+  img, svg { max-width: 100%; height: auto; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+  th { background: #f1f5f9; }
+</style>
+</head>
+<body>${clone.innerHTML}</body>
+</html>`;
+    const filename = `${(currentNote.title || "learnview-rag-notes").replace(/[^a-z0-9]+/gi, "_")}.html`;
+    downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), filename);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!currentNote) return;
+    setPdfExporting(true);
+    try {
+      const mdContent = ragNoteToMarkdown(currentNote, { includeAnswers: true });
+      await generateAcademicPdf({
+        title: currentNote.title || currentNote.topic || "LearnView Study Notes",
+        subject: currentNote.subject || "General",
+        author: `LearnView RAG Notes (${currentNote.level || "Intermediate"})`,
+        date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
+        content: mdContent,
+        docType: "RAG Academic Notes",
+        filename: (currentNote.title || "learnview-notes").replace(/[^a-z0-9-_ ]/gi, "").trim() || "learnview-notes",
+      });
     } finally {
       setPdfExporting(false);
     }
   };
 
-  // Download Markdown
-  const handleDownloadMarkdown = (noteToExport = null) => {
-    const title = noteToExport ? noteToExport.topic : activeNoteDoc?.topic || topic || "notes";
-    const content = noteToExport ? noteToExport.content : isEditingGenerated ? editableNotesContent : generatedNotes;
-    if (!content) return;
+  const sections = useMemo(() => groupBlocksIntoSections(currentNote?.blocks || []), [currentNote]);
+  let figCounter = 0;
 
-    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${title.replace(/[^a-z0-9-_ ]/gi, "").trim() || "notes"}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // Toggle Bookmark
-  const handleToggleBookmark = async (id, currentBookmark) => {
-    try {
-      await api.patch(`/api/notes/${id}/bookmark`, { bookmarked: !currentBookmark });
-      await fetchSavedNotes();
-    } catch (err) {
-      console.error("Bookmark toggle failed:", err);
-    }
-  };
-
-  // Delete Note
-  const handleDeleteNote = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this note?")) return;
-    try {
-      await api.delete(`/api/notes/${id}`);
-      if (activeNoteDoc?._id === id) setActiveNoteDoc(null);
-      if (selectedNote?._id === id) setSelectedNote(null);
-      await fetchSavedNotes();
-    } catch (err) {
-      alert("Failed to delete note: " + (err.response?.data?.error || err.message));
-    }
-  };
-
-  // Open Edit Modal for Saved Note
-  const handleOpenEditModal = (note) => {
-    setEditFormData({
-      id: note._id,
-      topic: note.topic,
-      subject: note.subject || "General",
-      difficulty: note.difficulty || "intermediate",
-      content: note.content,
-    });
-    setIsEditModalOpen(true);
-  };
-
-  // Save Modal Edit
-  const handleSaveModalEdit = async (e) => {
-    e.preventDefault();
-    if (!editFormData.topic.trim()) return;
-    setModalUpdating(true);
-    try {
-      const { data } = await api.put(`/api/notes/${editFormData.id}`, {
-        topic: editFormData.topic.trim(),
-        subject: editFormData.subject,
-        difficulty: editFormData.difficulty,
-        content: editFormData.content,
-      });
-
-      if (selectedNote?._id === editFormData.id) setSelectedNote(data.note);
-      if (activeNoteDoc?._id === editFormData.id) {
-        setActiveNoteDoc(data.note);
-        setGeneratedNotes(data.note.content);
+  const renderBlock = (block, index) => {
+    switch (block.type) {
+      case "heading":
+        return block.level === 3 ? (
+          <h3 key={index} className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mt-3 mb-1">
+            <RagRichText text={block.text} />
+          </h3>
+        ) : (
+          <h2 key={index} className="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-300 mt-4 mb-1.5">
+            <RagRichText text={block.text} />
+          </h2>
+        );
+      case "paragraph":
+        return (
+          <p key={index} className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed my-2">
+            <RagRichText text={block.text} />
+          </p>
+        );
+      case "bullets":
+        return (
+          <ul key={index} className="list-disc pl-5 space-y-1 my-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 marker:text-indigo-500">
+            {(block.items || []).map((it, i) => (
+              <li key={i}>
+                <RagRichText text={it} />
+              </li>
+            ))}
+          </ul>
+        );
+      case "numbered":
+        return (
+          <ol key={index} className="list-decimal pl-5 space-y-1 my-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 marker:text-indigo-500">
+            {(block.items || []).map((it, i) => (
+              <li key={i}>
+                <RagRichText text={it} />
+              </li>
+            ))}
+          </ol>
+        );
+      case "definition":
+        return (
+          <div
+            key={index}
+            className="my-3 rounded-2xl border-l-4 border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/30 p-4 space-y-1.5 text-xs sm:text-sm"
+          >
+            <h4 className="font-bold text-indigo-950 dark:text-indigo-200">
+              Definition: {block.title || "Key Concept"}
+            </h4>
+            {block.formalDefinition && (
+              <p className="text-slate-800 dark:text-slate-200">
+                <strong>Technical Definition:</strong> <RagRichText text={block.formalDefinition} />
+              </p>
+            )}
+            {block.text && (
+              <p className="text-slate-700 dark:text-slate-300">
+                <strong>In Simple Words:</strong> <RagRichText text={block.text} />
+              </p>
+            )}
+            {Array.isArray(block.items) && block.items.length > 0 && (
+              <div className="flex flex-wrap gap-1 pt-1">
+                {block.items.map((kw, i) => (
+                  <span
+                    key={i}
+                    className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300"
+                  >
+                    {kw}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      case "callout": {
+        const isWarn = block.variant === "warning";
+        const isExam = block.variant === "exam";
+        const tone = isWarn
+          ? "border-amber-500 bg-amber-50/80 dark:bg-amber-950/30 text-amber-950 dark:text-amber-100"
+          : isExam
+            ? "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100"
+            : "border-sky-500 bg-sky-50/70 dark:bg-sky-950/30 text-sky-950 dark:text-sky-100";
+        return (
+          <div key={index} className={`my-3 rounded-2xl border-l-4 p-4 space-y-1.5 text-xs sm:text-sm ${tone}`}>
+            <h4 className="font-bold">{block.title || "Important Note"}</h4>
+            {block.text && (
+              <p className="leading-relaxed">
+                <RagRichText text={block.text} />
+              </p>
+            )}
+            {Array.isArray(block.items) && block.items.length > 0 && (
+              <ul className="list-disc pl-5 space-y-1">
+                {block.items.map((it, i) => (
+                  <li key={i}>
+                    <RagRichText text={it} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
       }
-
-      await fetchSavedNotes();
-      setIsEditModalOpen(false);
-    } catch (err) {
-      alert("Failed to update note: " + (err.response?.data?.error || err.message));
-    } finally {
-      setModalUpdating(false);
+      case "code":
+        return (
+          <div
+            key={index}
+            className="my-3.5 rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-900 text-slate-100 shadow-sm"
+          >
+            <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-800 border-b border-slate-700 text-[11px] font-mono">
+              <span className="font-semibold text-slate-200">{block.title || block.language || "code"}</span>
+              <span className="uppercase text-indigo-300">{block.language || "code"}</span>
+            </div>
+            <pre className="p-4 overflow-x-auto text-xs font-mono leading-relaxed">
+              <code>{block.text || ""}</code>
+            </pre>
+            {block.expectedOutput && (
+              <div className="px-4 py-2.5 bg-slate-950/90 border-t border-slate-800 text-xs font-mono text-emerald-300 whitespace-pre-wrap">
+                <strong className="text-slate-300">Expected Output:</strong>
+                {"\n"}
+                {block.expectedOutput}
+              </div>
+            )}
+            {block.caption && (
+              <div className="px-4 py-2 bg-slate-800/60 border-t border-slate-800 text-[11px] italic text-slate-300">
+                <RagRichText text={block.caption} />
+              </div>
+            )}
+          </div>
+        );
+      case "table":
+        return (
+          <div key={index} className="my-4 overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700">
+            <table className="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700">
+                <tr>
+                  {(block.headers || []).map((h, i) => (
+                    <th key={i} className="px-3.5 py-2 font-bold">
+                      <RagRichText text={h} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900/60">
+                {(block.rows || []).map((row, rIdx) => (
+                  <tr key={rIdx} className="even:bg-slate-50/60 dark:even:bg-slate-800/30">
+                    {(row || []).map((cell, cIdx) => (
+                      <td key={cIdx} className="px-3.5 py-2 text-slate-800 dark:text-slate-200">
+                        <RagRichText text={cell} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      case "diagram": {
+        figCounter += 1;
+        return (
+          <RagDiagramFigure
+            key={index}
+            block={block}
+            index={index}
+            figNum={figCounter}
+            darkTheme={isDark}
+            onRegenerate={handleRegenerateDiagram}
+            onSaveCustomMermaid={handleSaveCustomMermaid}
+          />
+        );
+      }
+      case "image": {
+        figCounter += 1;
+        return (
+          <RagImageFigure
+            key={index}
+            block={block}
+            index={index}
+            figNum={figCounter}
+            apiBase={API_BASE}
+            onRegenerate={handleRegenerateImage}
+          />
+        );
+      }
+      default:
+        return null;
     }
   };
-
-  // Filtered saved notes
-  const filteredNotes = useMemo(() => {
-    return savedNotes.filter((n) => {
-      const q = savedSearchQuery.toLowerCase();
-      const matchSearch =
-        !q ||
-        n.topic?.toLowerCase().includes(q) ||
-        n.content?.toLowerCase().includes(q) ||
-        n.subject?.toLowerCase().includes(q) ||
-        n.videoTitle?.toLowerCase().includes(q);
-
-      const matchSubject = filterSubject === "All" || n.subject === filterSubject;
-      const matchDiff = filterDifficulty === "All" || n.difficulty === filterDifficulty;
-      const matchType =
-        filterType === "All" ||
-        (filterType === "personal_video" ? n.noteType === "personal_video" : n.noteType !== "personal_video");
-
-      return matchSearch && matchSubject && matchDiff && matchType;
-    });
-  }, [savedNotes, savedSearchQuery, filterSubject, filterDifficulty, filterType]);
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in">
-      {/* Top Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
-              <Sparkles className="w-5 h-5" />
-            </span>
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                StudySense AI Notes
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
-                  Gemini Powered
-                </span>
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Generate structured, student-friendly academic notes and revision guides for any curriculum topic.
-              </p>
-            </div>
+    <div className="space-y-5 pb-12 animate-fade-in">
+      {/* Header Banner inside LearnView Layout */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 print:hidden">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/25">
+            <Sparkles className="w-5 h-5" />
+          </span>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+              AI Notes
+              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
+                RAG + Gemini Studio
+              </span>
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              In-depth context-grounded study notes, Mermaid diagrams, illustrations, exam points, and practice quizzes.
+            </p>
           </div>
         </div>
-
-        {/* Tab Switcher */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={() => setActiveTab("generate")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition ${
-              activeTab === "generate"
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Generate Notes
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("saved")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition ${
-              activeTab === "saved"
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            My Saved Notes
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              {savedNotes.length}
-            </span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <QuotaPill label="AI Notes" quota={usage?.quotas?.aiNotes} />
+          <QuotaPill label="Uploads" quota={usage?.quotas?.documentUploads} />
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* TAB 1: GENERATE NOTES */}
-      {/* ========================================================================= */}
-      {activeTab === "generate" && (
-        <div className="space-y-6">
-          {/* Generation Configuration Card */}
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-5 sm:p-7 shadow-xs">
-            <form onSubmit={handleGenerate} className="space-y-5">
-              {/* Main Topic Search Bar */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  Academic Topic or Concept <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
-                    placeholder="e.g. Database Normalization (1NF to BCNF), QuickSort Algorithm, Photosynthesis..."
-                    className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-11 pr-32 py-3 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-indigo-500 transition"
-                  />
-                  <button
-                    type="submit"
-                    disabled={loading || !topic.trim()}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-600/25 hover:bg-indigo-500 disabled:opacity-50 transition"
-                  >
-                    {loading ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Generate Notes
-                      </>
-                    )}
-                  </button>
+      <UpgradePromptBanner limitError={limitError} onDismiss={() => setLimitError(null)} />
+
+      {/* Main 2-column RAG Studio Workspace inside LearnView */}
+      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-5 items-start">
+        {/* LEFT CONTROL PANEL */}
+        <aside className="space-y-4 print:hidden">
+          {/* System Status */}
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-4 shadow-xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">System Status</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                  healthState === "ready"
+                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    : healthState === "checking"
+                      ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                }`}
+              >
+                {healthState === "ready"
+                  ? "Ready"
+                  : healthState === "warn"
+                    ? "Missing API Key"
+                    : healthState === "offline"
+                      ? "Offline"
+                      : "Checking..."}
+              </span>
+            </div>
+            {health && (
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
+                <div>
+                  RAG: <strong className="text-slate-900 dark:text-slate-200">{health.ragBackend}</strong> (
+                  {health.indexedChunks} chunks)
+                </div>
+                <div>
+                  Text: <code className="text-indigo-600 dark:text-indigo-400">{health.textModel}</code>
+                </div>
+                <div>
+                  Image: <code className="text-indigo-600 dark:text-indigo-400">{health.imageModel}</code>
                 </div>
               </div>
+            )}
+          </section>
 
-              {/* Subject & Difficulty Selector */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                {/* Subject Selector */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 flex items-center gap-1.5">
-                    <GraduationCap className="w-3.5 h-3.5 text-indigo-500" />
-                    Subject / Field (Optional)
-                  </label>
-                  <select
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition"
-                  >
-                    {SUBJECT_OPTIONS.map((sub) => (
-                      <option key={sub} value={sub} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+          {/* Generate Study Notes Form */}
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-4 shadow-xs space-y-3">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              Generate Study Notes
+            </h2>
 
-                {/* Difficulty Selector */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-purple-500" />
-                    Complexity Level
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: "beginner", label: "Beginner" },
-                      { id: "intermediate", label: "Intermediate" },
-                      { id: "advanced", label: "Advanced" },
-                    ].map((lvl) => (
-                      <button
-                        key={lvl.id}
-                        type="button"
-                        onClick={() => setDifficulty(lvl.id)}
-                        className={`px-3 py-2 rounded-xl text-xs font-bold border text-center transition ${
-                          difficulty === lvl.id
-                            ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 shadow-xs"
-                            : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 text-slate-600 dark:text-slate-400 hover:border-slate-300"
-                        }`}
-                      >
-                        {lvl.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Popular Topic Pills */}
-              <div>
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-2">
-                  Popular Topics:
+            <div className="space-y-2.5">
+              <label className="block">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Subject
                 </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {POPULAR_TOPICS.map((popTopic) => (
-                    <button
-                      key={popTopic}
-                      type="button"
-                      onClick={(e) => handleGenerate(e, popTopic)}
-                      disabled={loading}
-                      className="rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 px-3 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
-                    >
-                      + {popTopic}
-                    </button>
+                <input
+                  type="text"
+                  list="rag-subject-options"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="Select or type subject (e.g., DSA, DBMS, C Programming)"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                />
+                <datalist id="rag-subject-options">
+                  {SUBJECT_SUGGESTIONS.map((s) => (
+                    <option key={s} value={s} />
                   ))}
-                </div>
-              </div>
-            </form>
-          </div>
+                </datalist>
+              </label>
 
-          {/* Error Notice */}
-          {error && (
-            <div className="rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-700 dark:text-red-300 flex items-start gap-2.5 font-medium">
-              <span className="text-sm">⚠️</span>
-              <div className="leading-relaxed">{error}</div>
-            </div>
-          )}
+              <label className="block">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Unit / Module (Optional)
+                </span>
+                <input
+                  type="text"
+                  list="rag-unit-options"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  placeholder="e.g., Unit 1, Module 2, Chapter 3"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                />
+                <datalist id="rag-unit-options">
+                  {UNIT_SUGGESTIONS.map((u) => (
+                    <option key={u} value={u} />
+                  ))}
+                </datalist>
+              </label>
 
-          {/* Loading Animation */}
-          {loading && (
-            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-8 text-center space-y-4 animate-pulse">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
-                <RefreshCw className="w-6 h-6 animate-spin" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Synthesizing Comprehensive Study Notes...</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Gemini is organizing explanations, definitions, real-world examples, and exam revision points.
-                </p>
-              </div>
-              <div className="max-w-md mx-auto space-y-2 pt-2">
-                <div className="h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full w-full"></div>
-                <div className="h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full w-4/5 mx-auto"></div>
-                <div className="h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full w-3/4 mx-auto"></div>
-              </div>
-            </div>
-          )}
+              <label className="block">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Topic / Subtopic
+                </span>
+                <textarea
+                  rows={2}
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder="Enter exact topic (e.g., Binary Search, SQL Joins, Eigenvalues)"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                />
+              </label>
 
-          {/* Generated Notes Display Area - Crystal Clear Visibility in Both Themes */}
-          {!loading && generatedNotes && (
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-6 sm:p-8 shadow-sm space-y-6">
-              {/* Action Toolbar Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Structured Study Guide
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Learning Level
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-                    {activeNoteDoc?.topic || topic}
-                  </h2>
-                  <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold text-slate-700 dark:text-slate-300">
-                      {subject}
-                    </span>
-                    <span>•</span>
-                    <span className="capitalize font-semibold text-indigo-600 dark:text-indigo-400">
-                      {difficulty} level
-                    </span>
-                    <span>•</span>
-                    <span>{new Date().toLocaleDateString()}</span>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+                  <select
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                  </select>
+                </label>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isEditingGenerated) {
-                        setEditableNotesContent(generatedNotes);
-                      }
-                      setIsEditingGenerated(!isEditingGenerated);
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                      isEditingGenerated
-                        ? "border-amber-400 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-                        : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
-                    }`}
+                <label className="block">
+                  <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Notes Depth
+                  </span>
+                  <select
+                    value={depth}
+                    onChange={(e) => setDepth(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                   >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    {isEditingGenerated ? "View Rendered" : "Edit Notes"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSaveNotes}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition ${
-                      saveSuccess
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                        : "border-indigo-600 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300 hover:bg-indigo-100"
-                    }`}
-                  >
-                    {saveSuccess ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
-                    {saveSuccess ? "Saved to Library" : "Save Notes"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDownloadPdf()}
-                    disabled={pdfExporting}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-500 transition disabled:opacity-50"
-                  >
-                    {pdfExporting ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Download className="w-3.5 h-3.5" />
-                    )}
-                    {pdfExporting ? "Generating PDF..." : "Download PDF"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDownloadMarkdown()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
-                    title="Download Markdown file"
-                  >
-                    <FileDown className="w-3.5 h-3.5" />
-                    .MD
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => handleGenerate(e)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition"
-                    title="Regenerate notes"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                    <option value="comprehensive">Comprehensive</option>
+                    <option value="standard">Standard</option>
+                  </select>
+                </label>
               </div>
 
-              {/* High Contrast Content Container */}
-              {isEditingGenerated ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 px-3.5 py-2.5 rounded-xl">
-                    <span>Editing generated notes markdown. Click "Save Notes" above to preserve changes.</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingGenerated(false)}
-                      className="underline font-bold hover:text-amber-950 dark:hover:text-white"
-                    >
-                      Done Editing
-                    </button>
-                  </div>
-                  <textarea
-                    rows={22}
-                    value={editableNotesContent}
-                    onChange={(e) => setEditableNotesContent(e.target.value)}
-                    className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
+              <label className="block">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  Text Model
+                </span>
+                <select
+                  value={textModel}
+                  onChange={(e) => setTextModel(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="">Auto (Default + Fallbacks)</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
+                  <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+                  <option value="gemini-4-neon">gemini-4-neon</option>
+                  <option value="gemini-4-carbon">gemini-4-carbon</option>
+                </select>
+              </label>
+
+              <div className="space-y-1.5 pt-1 text-xs text-slate-700 dark:text-slate-300">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeDiagrams}
+                    onChange={(e) => setIncludeDiagrams(e.target.checked)}
+                    className="rounded border-slate-300 text-indigo-600"
                   />
+                  <span>Relevant Mermaid Diagrams</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeImages}
+                    onChange={(e) => setIncludeImages(e.target.checked)}
+                    className="rounded border-slate-300 text-indigo-600"
+                  />
+                  <span>Conceptual Illustrations</span>
+                </label>
+                <label
+                  className="flex items-center gap-2 cursor-pointer"
+                  title="Only use facts from docs/ files and report gaps explicitly"
+                >
+                  <input
+                    type="checkbox"
+                    checked={strictRag}
+                    onChange={(e) => setStrictRag(e.target.checked)}
+                    className="rounded border-slate-300 text-indigo-600"
+                  />
+                  <span>Strict RAG Mode (docs/ only)</span>
+                </label>
+              </div>
+
+              <button
+                type="button"
+                disabled={generating}
+                onClick={() => handleGenerate()}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-500 disabled:opacity-50 transition"
+              >
+                {generating ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    Generating Complete Notes...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Generate Complete Notes
+                  </>
+                )}
+              </button>
+
+              {generating && progressMsg && (
+                <div className="rounded-xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/70 dark:bg-indigo-950/30 p-2.5 text-[11px] text-indigo-800 dark:text-indigo-200 flex items-center gap-2">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>{progressMsg}</span>
                 </div>
-              ) : (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/50 p-6 sm:p-8">
-                  <MarkdownRenderer content={generatedNotes} />
+              )}
+
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-2.5 text-[11px] text-red-700 dark:text-red-300 flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
                 </div>
               )}
             </div>
-          )}
-        </div>
-      )}
+          </section>
 
-      {/* ========================================================================= */}
-      {/* TAB 2: MY SAVED NOTES */}
-      {/* ========================================================================= */}
-      {activeTab === "saved" && (
-        <div className="space-y-6">
-          {/* Search and Filters Bar */}
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-4 sm:p-5 shadow-xs space-y-4">
-            <div className="flex flex-col md:flex-row gap-3">
-              {/* Search Bar */}
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          {/* Knowledge Base (docs/) */}
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-4 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <Database className="w-3.5 h-3.5 text-indigo-500" />
+                Knowledge Base (docs/)
+              </span>
+              <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">
+                <Upload className="w-3 h-3" />
+                <span>{uploadingDoc ? "Uploading..." : "+ Upload"}</span>
                 <input
-                  type="text"
-                  value={savedSearchQuery}
-                  onChange={(e) => setSavedSearchQuery(e.target.value)}
-                  placeholder="Search your saved notes by title, keyword, or video..."
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                  type="file"
+                  accept=".md,.txt,.docx,.pdf"
+                  disabled={uploadingDoc}
+                  onChange={handleDocUpload}
+                  className="hidden"
                 />
-              </div>
-
-              {/* Subject Filter */}
-              <select
-                value={filterSubject}
-                onChange={(e) => setFilterSubject(e.target.value)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="All">All Subjects</option>
-                {SUBJECT_OPTIONS.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {sub}
-                  </option>
-                ))}
-              </select>
-
-              {/* Difficulty Filter */}
-              <select
-                value={filterDifficulty}
-                onChange={(e) => setFilterDifficulty(e.target.value)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="All">All Levels</option>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-
-              {/* Type Filter */}
-              <select
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="All">All Types</option>
-                <option value="ai_generated">AI Generated Notes</option>
-                <option value="personal_video">Video Learning Notes</option>
-              </select>
+              </label>
             </div>
-          </div>
+            <ul className="space-y-1.5 text-[11px]">
+              {docs.length === 0 ? (
+                <li className="text-slate-400">No documents indexed yet.</li>
+              ) : (
+                docs.map((doc) => (
+                  <li
+                    key={doc.name}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-2.5 py-1.5"
+                  >
+                    <span className="truncate font-medium text-slate-800 dark:text-slate-200" title={doc.displayName || doc.name}>
+                      {doc.displayName || doc.name}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-slate-400">{doc.chunks} chunks</span>
+                      {doc.ownedByUser && (
+                        <button
+                          type="button"
+                          onClick={() => handleDocDelete(doc.name)}
+                          className="text-slate-400 hover:text-red-500"
+                          title="Delete uploaded file"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))
+              )}
+            </ul>
+          </section>
 
-          {/* Saved Notes Grid */}
-          {savedLoading ? (
-            <div className="py-16 text-center text-slate-500">
-              <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-500" />
-              Loading saved notes...
-            </div>
-          ) : filteredNotes.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center space-y-3 bg-white/50 dark:bg-slate-900/30">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-slate-800 text-indigo-600 dark:text-slate-400">
-                <BookOpen className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">No saved notes found</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                {savedSearchQuery || filterSubject !== "All" || filterDifficulty !== "All"
-                  ? "No notes matched your search criteria. Try adjusting your query."
-                  : "You haven't generated or saved any study notes yet. Generate your first topic note in the Generate tab!"}
-              </p>
+          {/* Saved Notes */}
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-4 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                Saved Notes
+              </span>
               <button
                 type="button"
-                onClick={() => setActiveTab("generate")}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-sm"
+                onClick={loadSavedNotes}
+                className="p-1 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white"
+                title="Refresh list"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                Generate New Note
+                <RefreshCw className="w-3.5 h-3.5" />
               </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredNotes.map((note) => {
-                const isVideo = note.noteType === "personal_video";
-                return (
-                  <div
-                    key={note._id}
-                    className="group relative flex flex-col justify-between rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-5 shadow-xs hover:border-indigo-500 transition"
-                  >
-                    <div>
-                      {/* Top Badges & Bookmark */}
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
-                              isVideo
-                                ? "bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30"
-                                : "bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30"
-                            }`}
-                          >
-                            {isVideo ? "Video Note" : "AI Note"}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                            {note.difficulty || "standard"}
-                          </span>
+            <ul className="space-y-1.5 max-h-64 overflow-y-auto text-[11px]">
+              {savedNotes.length === 0 ? (
+                <li className="text-slate-400">No saved notes yet.</li>
+              ) : (
+                savedNotes.map((item) => {
+                  const isActive = currentNote?.id === item.id;
+                  return (
+                    <li
+                      key={item.id}
+                      onClick={() => openSavedNote(item.id)}
+                      className={`flex items-start justify-between gap-2 rounded-xl border p-2.5 cursor-pointer transition ${
+                        isActive
+                          ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40"
+                          : "border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                          {item.title}
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBookmark(note._id, note.bookmarked)}
-                          className="text-slate-400 hover:text-amber-500 transition"
-                          title={note.bookmarked ? "Remove Bookmark" : "Bookmark Note"}
-                        >
-                          <Bookmark
-                            className={`w-4 h-4 ${note.bookmarked ? "fill-amber-400 text-amber-500" : ""}`}
-                          />
-                        </button>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          {item.level} · {item.diagramCount} diagrams · {item.imageCount} images
+                        </div>
                       </div>
-
-                      {/* Topic Title */}
-                      <h3
-                        onClick={() => setSelectedNote(note)}
-                        className="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 cursor-pointer transition line-clamp-2"
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteSavedNote(item.id);
+                        }}
+                        className="text-slate-400 hover:text-red-500 shrink-0"
+                        title="Delete note"
                       >
-                        {note.topic}
-                      </h3>
+                        ✕
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </section>
+        </aside>
 
-                      {/* Video Title Subtitle if Video Note */}
-                      {isVideo && note.videoTitle && (
-                        <p className="text-[11px] text-amber-600 dark:text-amber-300/90 mt-1 flex items-center gap-1 truncate font-medium">
-                          <Video className="w-3 h-3 flex-shrink-0" />
-                          {note.videoTitle}
-                        </p>
-                      )}
+        {/* RIGHT WORKSPACE */}
+        <main className="space-y-4 min-w-0">
+          {/* Toolbar */}
+          <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] px-4 py-3 shadow-xs print:hidden">
+            <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              {currentNote
+                ? `${currentNote.subject || "General"}${currentNote.unit ? ` · ${currentNote.unit}` : ""} · ${currentNote.level} · ID: ${currentNote.id}`
+                : "No document loaded"}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!currentNote || editMode}
+                onClick={() => setAllExpanded((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 disabled:opacity-40"
+              >
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${allExpanded ? "rotate-180" : ""}`} />
+                {allExpanded ? "Collapse All" : "Expand All"}
+              </button>
+              <button
+                type="button"
+                disabled={!currentNote}
+                onClick={handleCopyMarkdown}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 disabled:opacity-40"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? "Copied!" : "Copy Notes"}
+              </button>
+              <button
+                type="button"
+                disabled={!currentNote}
+                onClick={() => (editMode ? setEditMode(false) : enterEditMode())}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 disabled:opacity-40"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                {editMode ? "Cancel Edit" : "Edit Notes"}
+              </button>
+              {editMode && (
+                <button
+                  type="button"
+                  disabled={savingEdits}
+                  onClick={handleSaveEdits}
+                  className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {savingEdits ? "Saving..." : "Save Changes"}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={!currentNote}
+                onClick={handleExportHtml}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 disabled:opacity-40"
+              >
+                <FileCode2 className="w-3.5 h-3.5" />
+                Export HTML
+              </button>
+              <button
+                type="button"
+                disabled={!currentNote || pdfExporting}
+                onClick={handleDownloadPdf}
+                className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-40"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {pdfExporting ? "Exporting..." : "Download PDF"}
+              </button>
+            </div>
+          </header>
 
-                      {/* Content Snippet */}
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-2.5 line-clamp-3 leading-relaxed">
-                        {note.content?.replace(/#+\s+/g, "").replace(/\*\*/g, "").replace(/!\[.*?\]\(.*?\)/g, "[Image]") || "No content."}
-                      </p>
-                    </div>
+          {/* Empty State vs Document Workspace */}
+          {!currentNote ? (
+            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-8 sm:p-10 shadow-xs space-y-4">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+                <FileText className="w-6 h-6" />
+              </div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                Complete Academic Student Notes System
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
+                Select your Subject, optional Unit, Topic, and Learning Level. Your local RAG index retrieves
+                verified study material, and Gemini generates student-friendly explanations, highlighted definitions,
+                inline simple + practical + technical examples, Mermaid diagrams, exam points, quick revision,
+                and practice questions with separate answers.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Try quick topics:</span>
+                {SAMPLE_TOPICS.map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    onClick={() => {
+                      setSubject(sample.subject);
+                      setUnit(sample.unit);
+                      setTopic(sample.topic);
+                    }}
+                    className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : editMode ? (
+            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-6 space-y-4 shadow-xs">
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Title</span>
+                <input
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Overview</span>
+                <textarea
+                  rows={3}
+                  value={editOverview}
+                  onChange={(e) => setEditOverview(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                />
+              </label>
 
-                    {/* Card Footer: Metadata and Actions */}
-                    <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                        <Clock className="w-3 h-3" />
-                        <span>{new Date(note.updatedAt || note.createdAt).toLocaleDateString()}</span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedNote(note)}
-                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                          title="View Full Note"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditModal(note)}
-                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                          title="Edit Note"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadPdf(note)}
-                          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                          title="Download PDF"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteNote(note._id)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
-                          title="Delete Note"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+              {editBlocks.map((b, idx) => {
+                if (b.type === "heading" || b.type === "paragraph" || b.type === "code") {
+                  return (
+                    <label key={idx} className="block space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-500">
+                        {b.type} #{idx + 1}
+                      </span>
+                      <textarea
+                        rows={b.type === "heading" ? 1 : 3}
+                        value={b.text || ""}
+                        onChange={(e) => {
+                          const next = [...editBlocks];
+                          next[idx] = { ...next[idx], text: e.target.value };
+                          setEditBlocks(next);
+                        }}
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 font-mono text-xs text-slate-900 dark:text-white"
+                      />
+                    </label>
+                  );
+                }
+                if (b.type === "bullets" || b.type === "numbered") {
+                  return (
+                    <label key={idx} className="block space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-500">
+                        {b.type} #{idx + 1} (one item per line)
+                      </span>
+                      <textarea
+                        rows={4}
+                        value={(b.items || []).join("\n")}
+                        onChange={(e) => {
+                          const next = [...editBlocks];
+                          next[idx] = {
+                            ...next[idx],
+                            items: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean),
+                          };
+                          setEditBlocks(next);
+                        }}
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 font-mono text-xs text-slate-900 dark:text-white"
+                      />
+                    </label>
+                  );
+                }
+                if (b.type === "diagram") {
+                  return (
+                    <label key={idx} className="block space-y-1">
+                      <span className="text-[11px] font-bold uppercase text-slate-500">
+                        DIAGRAM MERMAID #{idx + 1} ({b.title || ""})
+                      </span>
+                      <textarea
+                        rows={5}
+                        value={b.mermaid || ""}
+                        onChange={(e) => {
+                          const next = [...editBlocks];
+                          next[idx] = { ...next[idx], mermaid: e.target.value };
+                          setEditBlocks(next);
+                        }}
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 font-mono text-xs text-slate-900 dark:text-white"
+                      />
+                    </label>
+                  );
+                }
+                return (
+                  <div key={idx} className="text-[11px] text-slate-400">
+                    [{b.type} block preserved]
                   </div>
                 );
               })}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 1: VIEW FULL NOTE (Crisp Light & Dark Contrast) */}
-      {/* ========================================================================= */}
-      {selectedNote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-          <div className="relative w-full max-w-4xl max-h-[88vh] rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] shadow-2xl flex flex-col overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
-                    {selectedNote.subject || "General"}
-                  </span>
-                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 capitalize">
-                    {selectedNote.difficulty || "intermediate"} level
-                  </span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-                  {selectedNote.topic}
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleDownloadPdf(selectedNote)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-sm"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadMarkdown(selectedNote)}
-                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 transition"
-                  title="Download Markdown"
-                >
-                  <FileDown className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleOpenEditModal(selectedNote);
-                    setSelectedNote(null);
-                  }}
-                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 transition"
-                  title="Edit Note"
-                >
-                  <Edit3 className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedNote(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Body with crisp background & typography */}
-            <div className="p-6 sm:p-8 overflow-y-auto space-y-4 bg-white dark:bg-[#1E293B]">
-              <div className="p-6 rounded-2xl bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-                <MarkdownRenderer content={selectedNote.content} />
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* MODAL 2: EDIT NOTE FORM */}
-      {/* ========================================================================= */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-          <div className="relative w-full max-w-3xl max-h-[90vh] rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] shadow-2xl flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Edit Study Note</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveModalEdit} className="p-6 overflow-y-auto space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Topic Title</label>
-                <input
-                  type="text"
-                  value={editFormData.topic}
-                  onChange={(e) => setEditFormData({ ...editFormData, topic: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Subject</label>
-                  <select
-                    value={editFormData.subject}
-                    onChange={(e) => setEditFormData({ ...editFormData, subject: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-                  >
-                    {SUBJECT_OPTIONS.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Complexity</label>
-                  <select
-                    value={editFormData.difficulty}
-                    onChange={(e) => setEditFormData({ ...editFormData, difficulty: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Note Content (Markdown)</label>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Key Points (one per line)</span>
                 <textarea
-                  rows={14}
-                  value={editFormData.content}
-                  onChange={(e) => setEditFormData({ ...editFormData, content: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3.5 font-mono text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500"
-                  required
+                  rows={4}
+                  value={editKeyPoints}
+                  onChange={(e) => setEditKeyPoints(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
                 />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Conclusion</span>
+                <textarea
+                  rows={3}
+                  value={editConclusion}
+                  onChange={(e) => setEditConclusion(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                />
+              </label>
+            </div>
+          ) : (
+            <article
+              ref={documentRef}
+              className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-6 sm:p-8 shadow-xs space-y-6"
+            >
+              {/* Note Header & Badges */}
+              <header className="space-y-3 border-b border-slate-200 dark:border-slate-800 pb-5">
+                <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                    {currentNote.subject || "General"}
+                  </span>
+                  {currentNote.unit && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                      {currentNote.unit}
+                    </span>
+                  )}
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {currentNote.level || "Beginner"}
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full ${
+                      currentNote.ragCoverage === "strong"
+                        ? "bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300"
+                        : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                    }`}
+                  >
+                    RAG: {currentNote.ragCoverage || "unknown"}
+                  </span>
+                  {currentNote.wordCount ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      ~{currentNote.estimatedPages || 1} pages · {currentNote.wordCount.toLocaleString()} words
+                    </span>
+                  ) : null}
+                  {currentNote.modelUsed && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                      Model: {currentNote.modelUsed}
+                    </span>
+                  )}
+                  {(currentNote.sources || []).map((src) => (
+                    <span
+                      key={src}
+                      className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                    >
+                      Verified Source: {src}
+                    </span>
+                  ))}
+                </div>
+
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  {currentNote.title}
+                </h1>
+
+                {currentNote.overview && (
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <RagRichText text={currentNote.overview} />
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <Layers className="w-3.5 h-3.5" />
+                    Switch Level:
+                  </span>
+                  {["Beginner", "Intermediate", "Advanced"].map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      disabled={generating || currentNote.level === lvl}
+                      onClick={() => handleGenerate(lvl)}
+                      className={`px-3 py-1 rounded-full text-xs font-bold border transition ${
+                        currentNote.level === lvl
+                          ? "border-indigo-600 bg-indigo-600 text-white"
+                          : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-400"
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+
+                {currentNote.ragNotice && (
+                  <div className="rounded-xl border border-amber-300/70 bg-amber-50/70 dark:border-amber-800/50 dark:bg-amber-950/30 p-3 text-xs text-amber-900 dark:text-amber-200">
+                    <strong>Source Grounding Note:</strong> <RagRichText text={currentNote.ragNotice} />
+                  </div>
+                )}
+              </header>
+
+              {/* Table of Contents */}
+              {(sections.some((s) => s.title) ||
+                currentNote.examPoints ||
+                currentNote.quickRevision ||
+                currentNote.practiceQuestions?.length) && (
+                <nav className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 p-4 space-y-2">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                    Table of Contents
+                  </h3>
+                  <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 text-xs list-decimal pl-5 text-indigo-600 dark:text-indigo-400">
+                    {sections
+                      .filter((s) => s.title)
+                      .map((s) => (
+                        <li key={s.id}>
+                          <a href={`#${s.id}`} className="hover:underline">
+                            {s.title}
+                          </a>
+                        </li>
+                      ))}
+                    {currentNote.examPoints && (
+                      <li>
+                        <a href="#sec-exam-points" className="hover:underline">
+                          Important Exam Points
+                        </a>
+                      </li>
+                    )}
+                    {(currentNote.quickRevision || currentNote.keyPoints?.length) && (
+                      <li>
+                        <a href="#sec-quick-revision" className="hover:underline">
+                          Quick Revision
+                        </a>
+                      </li>
+                    )}
+                    {currentNote.practiceQuestions?.length > 0 && (
+                      <li>
+                        <a href="#sec-practice-questions" className="hover:underline">
+                          Practice Questions &amp; Answers
+                        </a>
+                      </li>
+                    )}
+                  </ol>
+                </nav>
+              )}
+
+              {/* Structured Sections */}
+              <div className="space-y-4">
+                {sections.map((sec) => {
+                  const inner = sec.items.map(({ block, index }) => renderBlock(block, index));
+                  if (sec.headingIndex === null) {
+                    return <div key={sec.id}>{inner}</div>;
+                  }
+                  return (
+                    <details
+                      key={`${sec.id}_${allExpanded}`}
+                      id={sec.id}
+                      open={allExpanded}
+                      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/30 p-4 space-y-3"
+                    >
+                      <summary className="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none list-none">
+                        <h2 className="text-base sm:text-lg font-extrabold text-indigo-900 dark:text-indigo-300">
+                          <RagRichText text={sec.title} />
+                        </h2>
+                        <button
+                          type="button"
+                          disabled={regenSectionIdx === sec.headingIndex}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleRegenerateSection(sec.headingIndex);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 print:hidden disabled:opacity-50"
+                        >
+                          <RefreshCw
+                            className={`w-3 h-3 ${regenSectionIdx === sec.headingIndex ? "animate-spin" : ""}`}
+                          />
+                          {regenSectionIdx === sec.headingIndex ? "Regenerating..." : "↻ Regenerate Section"}
+                        </button>
+                      </summary>
+                      <div className="pt-2 space-y-2">{inner}</div>
+                    </details>
+                  );
+                })}
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={modalUpdating}
-                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-sm"
-                >
-                  {modalUpdating ? "Saving..." : "Save Changes"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+              {/* Exam Points, Quick Revision, Practice Questions, Conclusion */}
+              <RagExamPointsSection exam={currentNote.examPoints} />
+              <RagQuickRevisionSection rev={currentNote.quickRevision} fallbackKeyPoints={currentNote.keyPoints} />
+              <RagPracticeQuestionsSection
+                questions={currentNote.practiceQuestions}
+                showAnswers={showAnswers}
+                onToggleAnswers={() => setShowAnswers((v) => !v)}
+              />
+
+              {currentNote.conclusion && (
+                <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-5 space-y-2">
+                  <h2 className="text-base sm:text-lg font-extrabold text-indigo-900 dark:text-indigo-300">
+                    Conclusion
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                    <RagRichText text={currentNote.conclusion} />
+                  </p>
+                </section>
+              )}
+            </article>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

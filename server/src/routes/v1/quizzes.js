@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { requireEntitlement } from "../../middleware/entitlements.js";
 import { QuizService } from "../../services/quizService.js";
 import { RecommendationService } from "../../services/recommendationService.js";
 
@@ -19,7 +20,7 @@ router.get("/search-suggestions", async (req, res) => {
 });
 
 // GET /api/v1/quizzes - Delivers verified questions for subject, topic, or search query
-router.get("/", async (req, res) => {
+router.get("/", requireEntitlement("aiQuiz"), async (req, res) => {
   try {
     const { subject, topic, difficulty, count, search, q, documentId } = req.query;
     const searchQuery = search || q;
@@ -39,12 +40,15 @@ router.get("/", async (req, res) => {
         documentId,
       });
 
+      await req.consumeEntitlement?.();
+
       return res.json({
         subject: result.subject,
         topic: result.topic,
         difficulty: result.difficulty,
         count: result.count,
         materialStatus: result.materialStatus,
+        adaptiveReason: result.adaptiveReason,
         questions: result.questions,
         _token: Buffer.from(JSON.stringify(result._serverMeta)).toString("base64"),
       });
@@ -57,6 +61,8 @@ router.get("/", async (req, res) => {
       difficulty,
       count,
     });
+
+    await req.consumeEntitlement?.();
 
     res.json({
       subject: subject || "General",
@@ -73,7 +79,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST /api/v1/quizzes/search-generate - Search-based quiz generation via POST
-router.post("/search-generate", async (req, res) => {
+router.post("/search-generate", requireEntitlement("aiQuiz"), async (req, res) => {
   try {
     const { query, subject, topic, difficulty, count, documentId } = req.body || {};
     if (!query && !topic && !subject) {
@@ -90,12 +96,15 @@ router.post("/search-generate", async (req, res) => {
       documentId,
     });
 
+    await req.consumeEntitlement?.();
+
     res.json({
       subject: result.subject,
       topic: result.topic,
       difficulty: result.difficulty,
       count: result.count,
       materialStatus: result.materialStatus,
+      adaptiveReason: result.adaptiveReason,
       questions: result.questions,
       _token: Buffer.from(JSON.stringify(result._serverMeta)).toString("base64"),
     });

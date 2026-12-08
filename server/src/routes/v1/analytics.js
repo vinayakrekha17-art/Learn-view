@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import { requireAuth } from "../../middleware/auth.js";
 import StudySession from "../../models/StudySession.js";
 import Task from "../../models/Task.js";
@@ -10,22 +11,65 @@ import { RecommendationService } from "../../services/recommendationService.js";
 const router = Router();
 router.use(requireAuth);
 
+function buildUserFilter(userId) {
+  const list = [{ userId }, { userId: String(userId) }];
+  if (mongoose.Types.ObjectId.isValid(userId)) {
+    list.push({ userId: new mongoose.Types.ObjectId(userId) });
+  }
+  return { $or: list };
+}
+
+function toLocalDateKey(raw) {
+  if (!raw) return "";
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 // GET /api/v1/analytics - Multi-dimensional analytics based on historical records
 router.get("/", async (req, res) => {
   try {
     const userId = req.userId;
+    const userFilter = buildUserFilter(userId);
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const weekStart = new Date(now);
-    weekStart.setDate(weekStart.getDate() - 7);
+
+    // Calendar week Monday 00:00:00 -> Sunday 23:59:59.999
+    const currentDay = now.getDay();
+    const daysSinceMonday = currentDay === 0 ? 6 : currentDay - 1;
+    const mondayOfThisWeek = new Date(todayStart);
+    mondayOfThisWeek.setDate(todayStart.getDate() - daysSinceMonday);
+    const sundayOfThisWeek = new Date(mondayOfThisWeek);
+    sundayOfThisWeek.setDate(mondayOfThisWeek.getDate() + 6);
+    sundayOfThisWeek.setHours(23, 59, 59, 999);
+
     const monthStart = new Date(now);
     monthStart.setDate(monthStart.getDate() - 30);
 
-    // 1. Sessions data
-    const allSessions = await StudySession.find({ userId, status: "completed" }).sort({ date: 1, createdAt: 1 }).lean();
-    const todaySessions = allSessions.filter(s => new Date(s.date || s.createdAt) >= todayStart);
-    const weekSessions = allSessions.filter(s => new Date(s.date || s.createdAt) >= weekStart);
-    const monthSessions = allSessions.filter(s => new Date(s.date || s.createdAt) >= monthStart);
+    // 1. Sessions data (completed only, deduplicated by _id)
+    const rawSessions = await StudySession.find({
+      ...userFilter,
+      status: { $nin: ["abandoned", "active", "paused"] },
+    })
+      .sort({ date: 1, createdAt: 1 })
+      .lean();
+    const seenSessionIds = new Set();
+    const allSessions = rawSessions.filter((s) => {
+      const id = String(s._id || s.id || "");
+      if (id && seenSessionIds.has(id)) return false;
+      if (id) seenSessionIds.add(id);
+      return (Number(s.activeDurationSeconds || s.duration) || 0) > 0;
+    });
+
+    const todaySessions = allSessions.filter((s) => new Date(s.date || s.createdAt) >= todayStart);
+    const weekSessions = allSessions.filter((s) => {
+      const d = new Date(s.date || s.createdAt);
+      return d >= mondayOfThisWeek && d <= sundayOfThisWeek;
+    });
+    const monthSessions = allSessions.filter((s) => new Date(s.date || s.createdAt) >= monthStart);
 
     const todayRecordedSeconds = todaySessions.reduce((sum, s) => sum + (s.activeDurationSeconds || s.duration || 0), 0);
     const weeklyRecordedSeconds = weekSessions.reduce((sum, s) => sum + (s.activeDurationSeconds || s.duration || 0), 0);
@@ -34,52 +78,47 @@ router.get("/", async (req, res) => {
     const todayPlannedMinutes = todaySessions.reduce((sum, s) => sum + (s.plannedDurationMinutes || 30), 0);
     const weeklyPlannedMinutes = weekSessions.reduce((sum, s) => sum + (s.plannedDurationMinutes || 30), 0);
 
-    // 2. Daily trend calculation for the last 7 days
-    const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    // 2. Daily trend calculation for Monday through Sunday of current calendar week
+    const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     const dailyTrends = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const dStart = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      const dEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+    for (let i = 0; i < 7; i++) {
+      const dStart = new Date(mondayOfThisWeek);
+      dStart.setDate(mondayOfThisWeek.getDate() + i);
+      const dayKey = toLocalDateKey(dStart);
 
-      const daySessions = allSessions.filter(s => {
-        const sDate = new Date(s.date || s.createdAt);
-        return sDate >= dStart && sDate <= dEnd;
-      });
-
+      const daySessions = allSessions.filter((s) => toLocalDateKey(s.date || s.createdAt) === dayKey);
       const daySec = daySessions.reduce((sum, s) => sum + (s.activeDurationSeconds || s.duration || 0), 0);
       dailyTrends.push({
-        date: dStart.toISOString().slice(0, 10),
-        day: DAY_NAMES[dStart.getDay()],
+        date: dayKey,
+        day: DAY_NAMES[i],
         seconds: daySec,
         duration: daySec,
-        hours: Number((daySec / 3600).toFixed(1)),
+        hours: Number((daySec / 3600).toFixed(2)),
       });
     }
 
-    // 3. Subject-wise study distribution
+    // 3. Subject-wise study distribution (current week)
     const subjectDistribution = {};
-    for (const s of allSessions) {
+    for (const s of weekSessions) {
       const sub = s.subject || "General";
       const sec = s.activeDurationSeconds || s.duration || 0;
       subjectDistribution[sub] = (subjectDistribution[sub] || 0) + sec;
     }
-    const totalAllSeconds = Object.values(subjectDistribution).reduce((a, b) => a + b, 0);
+    const totalWeekSubjectSeconds = Object.values(subjectDistribution).reduce((a, b) => a + b, 0);
     const subjectDistributionList = Object.entries(subjectDistribution).map(([sub, sec]) => ({
       subject: sub,
       duration: sec,
-      percentage: totalAllSeconds > 0 ? Math.round((sec / totalAllSeconds) * 100) : 0,
+      percentage: totalWeekSubjectSeconds > 0 ? Math.round((sec / totalWeekSubjectSeconds) * 100) : 0,
     }));
 
     // 4. Tasks completion
-    const allTasks = await Task.find({ userId }).lean();
+    const allTasks = await Task.find(userFilter).lean();
     const completedTasks = allTasks.filter(t => t.status === "Completed");
     const pendingTasks = allTasks.filter(t => t.status !== "Completed" && t.status !== "Skipped");
     const taskCompletionRate = allTasks.length > 0 ? Math.round((completedTasks.length / allTasks.length) * 100) : 0;
 
     // 5. Study goal progress
-    const goal = await StudyGoal.findOne({ userId, active: true }).lean() || { weeklyTargetHours: 20 };
+    const goal = await StudyGoal.findOne({ ...userFilter, active: true }).lean() || { weeklyTargetHours: 20 };
     const targetSeconds = (goal.weeklyTargetHours || 20) * 3600;
     const goalProgressPercent = targetSeconds > 0 ? Math.min(100, Math.round((weeklyRecordedSeconds / targetSeconds) * 100)) : 0;
 
@@ -87,7 +126,7 @@ router.get("/", async (req, res) => {
     const { weakTopics, analyzedTopics } = await WeakTopicService.analyzeWeakTopics(userId);
 
     // 7. Subject accuracy breakdown
-    const attempts = await QuizAttempt.find({ userId }).lean();
+    const attempts = await QuizAttempt.find(userFilter).lean();
     const subjectStats = {};
     const topicStats = {};
     for (const att of attempts) {
@@ -141,7 +180,7 @@ router.get("/", async (req, res) => {
 
     // 8b. Action Effectiveness Report (Recommendations generated vs accepted vs completed vs dismissed, pre vs post accuracy, delta)
     const Recommendation = (await import("../../models/Recommendation.js")).default;
-    const allRecs = await Recommendation.find({ userId }).lean();
+    const allRecs = await Recommendation.find(userFilter).lean();
     const recommendationsGenerated = allRecs.length;
     const recommendationsCompleted = allRecs.filter(r => r.status === "completed").length;
     const recommendationsDismissed = allRecs.filter(r => r.status === "skipped").length;
@@ -166,27 +205,40 @@ router.get("/", async (req, res) => {
       summaryTable,
     };
 
-    // 9. Study streak calculation
-    const sessionDates = [...new Set(allSessions.map(s => new Date(s.date || s.createdAt).toDateString()))];
-    let streak = 0;
-    let checkDate = new Date(now);
-    // If studied today or yesterday, count backwards
-    const todayStr = checkDate.toDateString();
-    checkDate.setDate(checkDate.getDate() - 1);
-    const yesterdayStr = checkDate.toDateString();
+    // 9. Study streak calculation using unique local study dates
+    const uniqueDateKeys = [...new Set(allSessions.map((s) => toLocalDateKey(s.date || s.createdAt)).filter(Boolean))].sort();
+    const dateKeySet = new Set(uniqueDateKeys);
 
-    if (sessionDates.includes(todayStr) || sessionDates.includes(yesterdayStr)) {
-      streak = 1;
-      let cur = sessionDates.includes(todayStr) ? new Date(now) : checkDate;
-      while (true) {
-        cur.setDate(cur.getDate() - 1);
-        if (sessionDates.includes(cur.toDateString())) {
-          streak++;
-        } else {
-          break;
-        }
+    let bestStreak = uniqueDateKeys.length > 0 ? 1 : 0;
+    let runningStreak = uniqueDateKeys.length > 0 ? 1 : 0;
+    for (let i = 1; i < uniqueDateKeys.length; i++) {
+      const [py, pm, pd] = uniqueDateKeys[i - 1].split("-").map(Number);
+      const [cy, cm, cd] = uniqueDateKeys[i].split("-").map(Number);
+      const prevD = new Date(py, pm - 1, pd);
+      const currD = new Date(cy, cm - 1, cd);
+      const diffDays = Math.round((currD - prevD) / (1000 * 60 * 60 * 24));
+      if (diffDays === 1) {
+        runningStreak += 1;
+        if (runningStreak > bestStreak) bestStreak = runningStreak;
+      } else if (diffDays > 1) {
+        runningStreak = 1;
       }
     }
+
+    let streak = 0;
+    const todayKey = toLocalDateKey(now);
+    const yesterdayDate = new Date(todayStart);
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayKey = toLocalDateKey(yesterdayDate);
+
+    if (dateKeySet.has(todayKey) || dateKeySet.has(yesterdayKey)) {
+      const cur = dateKeySet.has(todayKey) ? new Date(todayStart) : new Date(yesterdayDate);
+      while (dateKeySet.has(toLocalDateKey(cur))) {
+        streak += 1;
+        cur.setDate(cur.getDate() - 1);
+      }
+    }
+    bestStreak = Math.max(bestStreak, streak);
 
     res.json({
       accomplishments: {
@@ -207,6 +259,7 @@ router.get("/", async (req, res) => {
         goalProgressPercent,
         weeklyTargetHours: goal.weeklyTargetHours || 20,
         streakDays: streak,
+        bestStreak,
       },
       dailyTrends,
       subjectDistribution: subjectDistributionList,

@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="100%" height="100%">
+  <defs>
+    <!-- Arrowhead markers -->
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#9333ea"/>
+    </marker>
+    
+    <!-- Shadows for depth -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <filter id="subtle-shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0f172a" flood-opacity="0.04"/>
+    </filter>
+  </defs>
+
+  <style>
+    .title { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .subtitle { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 500; fill: #64748b; letter-spacing: 0.5px; }
+    .label { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 600; fill: #1e293b; }
+    .sublabel { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 400; fill: #64748b; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; fill: #334155; }
+    .badge { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 10px; font-weight: 700; fill: #ffffff; }
+    .arrow-text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 10px; font-weight: 600; fill: #475569; }
+  </style>
+
+  <!-- Clean Canvas Background -->
+  <rect width="860" height="440" fill="#f8fafc"/>
+
+  <!-- Architecture Zone Backgrounds -->
+  <!-- Memory Zone -->
+  <rect x="24" y="56" width="300" height="358" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="24" y="56" width="300" height="36" rx="12" fill="#f1f5f9"/>
+  <rect x="24" y="80" width="300" height="12" fill="#f1f5f9"/>
+  <text class="title" x="40" y="80">RAM (Memory)</text>
+
+  <!-- Disk Zone -->
+  <rect x="370" y="56" width="466" height="358" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="370" y="56" width="466" height="36" rx="12" fill="#f1f5f9"/>
+  <rect x="370" y="80" width="466" height="12" fill="#f1f5f9"/>
+  <text class="title" x="386" y="80">Disk (Non-Volatile Storage)</text>
+
+  <!-- ==================== MEMORY COMPONENTS ==================== -->
+
+  <!-- Incoming Writes -->
+  <g transform="translate(40, 120)">
+    <rect x="0" y="0" width="100" height="36" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+    <text class="label" x="50" y="23" text-anchor="middle">Write Requests</text>
+  </g>
+
+  <!-- Split arrow from writes -->
+  <path d="M 90 156 L 90 178 L 70 178 L 70 192" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 90 156 L 90 178 L 220 178 L 220 192" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Commit Log (WAL) -->
+  <g transform="translate(24, 204)">
+    <rect x="0" y="0" width="116" height="150" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+    <rect x="12" y="12" width="92" height="24" rx="4" fill="#dc2626"/>
+    <text class="badge" x="58" y="28" text-anchor="middle">COMMIT LOG</text>
+    
+    <!-- WAL Entries -->
+    <rect x="12" y="44" width="92" height="22" rx="3" fill="#ffffff" stroke="#fca5a5" stroke-width="1"/>
+    <text class="code" x="18" y="59">WAL: k1=v1</text>
+    <rect x="12" y="72" width="92" height="22" rx="3" fill="#ffffff" stroke="#fca5a5" stroke-width="1"/>
+    <text class="code" x="18" y="87">WAL: k2=v2</text>
+    <rect x="12" y="100" width="92" height="22" rx="3" fill="#ffffff" stroke="#fca5a5" stroke-width="1"/>
+    <text class="code" x="18" y="115">WAL: k3=v3</text>
+    <text class="sublabel" x="58" y="139" text-anchor="middle">Durability (Append)</text>
+  </g>
+
+  <!-- MemTable -->
+  <g transform="translate(162, 204)">
+    <rect x="0" y="0" width="146" height="150" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+    <rect x="12" y="12" width="122" height="24" rx="4" fill="#2563eb"/>
+    <text class="badge" x="73" y="28" text-anchor="middle">MEMTABLE</text>
+    
+    <!-- MemTable Sorted Structure (SkipList/Tree) -->
+    <rect x="12" y="44" width="122" height="22" rx="3" fill="#ffffff" stroke="#bfdbfe" stroke-width="1"/>
+    <text class="code" x="18" y="59">k1 : v1 (Sorted)</text>
+    <rect x="12" y="72" width="122" height="22" rx="3" fill="#ffffff" stroke="#bfdbfe" stroke-width="1"/>
+    <text class="code" x="18" y="87">k2 : v2 (Sorted)</text>
+    <rect x="12" y="100" width="122" height="22" rx="3" fill="#ffffff" stroke="#bfdbfe" stroke-width="1"/>
+    <text class="code" x="18" y="115">k3 : v3 (Sorted)</text>
+    <text class="sublabel" x="73" y="139" text-anchor="middle">In-Memory (Balanced)</text>
+  </g>
+
+  <!-- ==================== DISK COMPONENTS ==================== -->
+
+  <!-- Level 0 Header & Container -->
+  <g transform="translate(394, 110)">
+    <rect x="0" y="0" width="200" height="270" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="0" y="0" width="200" height="30" rx="8" fill="#e2e8f0"/>
+    <!-- fix top corners of header -->
+    <rect x="0" y="22" width="200" height="8" fill="#e2e8f0"/>
+    <text class="label" x="100" y="20" text-anchor="middle" fill="#334155">Level 0 (Unsorted/Overlapping)</text>
+
+    <!-- SSTable L0 - File 1 -->
+    <g transform="translate(16, 46)">
+      <rect x="0" y="0" width="168" height="46" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+      <text class="label" x="12" y="20" font-size="12">SSTable L0_1</text>
+      <text class="sublabel" x="12" y="35">[k1 - k5]</text>
+    </g>
+
+    <!-- SSTable L0 - File 2 -->
+    <g transform="translate(16, 102)">
+      <rect x="0" y="0" width="168" height="46" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+      <text class="label" x="12" y="20" font-size="12">SSTable L0_2</text>
+      <text class="sublabel" x="12" y="35">[k3 - k9]</text>
+    </g>
+
+    <!-- SSTable L0 - File 3 -->
+    <g transform="translate(16, 158)">
+      <rect x="0" y="0" width="168" height="46" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+      <text class="label" x="12" y="20" font-size="12">SSTable L0_3</text>
+      <text class="sublabel" x="12" y="35">[k2 - k7]</text>
+    </g>
+
+    <text class="sublabel" x="100" y="235" text-anchor="middle" font-style="italic">Keyspace overlaps between files</text>
+  </g>
+
+  <!-- Level 1 Header & Container -->
+  <g transform="translate(620, 110)">
+    <rect x="0" y="0" width="192" height="270" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+    <rect x="0" y="0" width="192" height="30" rx="8" fill="#e2e8f0"/>
+    <rect x="0" y="22" width="192" height="8" fill="#e2e8f0"/>
+    <text class="label" x="96" y="20" text-anchor="middle" fill="#334155">Level 1 (Sorted / Disjoint)</text>
+
+    <!-- SSTable L1 - File 1 -->
+    <g transform="translate(16, 46)">
+      <rect x="0" y="0" width="160" height="40" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+      <text class="label" x="12" y="18" font-size="12">SSTable L1_1</text>
+      <text class="sublabel" x="12" y="31">[k1 - k3]</text>
+    </g>
+
+    <!-- SSTable L1 - File 2 -->
+    <g transform="translate(16, 94)">
+      <rect x="0" y="0" width="160" height="40" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+      <text class="label" x="12" y="18" font-size="12">SSTable L1_2</text>
+      <text class="sublabel" x="12" y="31">[k4 - k7]</text>
+    </g>
+
+    <!-- SSTable L1 - File 3 -->
+    <g transform="translate(16, 142)">
+      <rect x="0" y="0" width="160" height="40" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+      <text class="label" x="12" y="18" font-size="12">SSTable L1_3</text>
+      <text class="sublabel" x="12" y="31">[k8 - k12]</text>
+    </g>
+
+    <text class="sublabel" x="96" y="215" text-anchor="middle">Non-overlapping keyspaces</text>
+    <text class="sublabel" x="96" y="231" text-anchor="middle">Strictly sorted runs</text>
+  </g>
+
+  <!-- ==================== FLOW CONNECTIONS & PROCESSES ==================== -->
+
+  <!-- Flush Process Arrow (MemTable -> L0) -->
+  <path d="M 308 260 L 390 260" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="4,4" marker-end="url(#arrow-blue)"/>
+  <rect x="331" y="244" width="36" height="20" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+  <text class="arrow-text" x="349" y="258" text-anchor="middle" fill="#2563eb">Flush</text>
+
+  <!-- Compaction Worker Background Box & Arrow -->
+  <g transform="translate(480, 370)">
+    <rect x="0" y="0" width="250" height="32" rx="6" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.5" filter="url(#subtle-shadow)"/>
+    <text class="label" x="125" y="21" font-size="11" text-anchor="middle" fill="#7e22ce">Background Compaction Worker</text>
+  </g>
+
+  <!-- Compaction Flow Arrows (L0 -> L1) -->
+  <path d="M 548 382 C 548 398, 620 398, 670 398 C 690 398, 700 380, 700 356" fill="none" stroke="#9333ea" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arrow-purple)"/>
+  <rect x="585" y="386" width="60" height="18" rx="3" fill="#ffffff" stroke="#9333ea" stroke-width="1"/>
+  <text class="arrow-text" x="615" y="399" text-anchor="middle" fill="#9333ea">Compact</text>
+
+  <!-- L0 to L1 Downward structural merge reference indicator -->
+  <path d="M 594 245 L 618 245" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+
+</svg>

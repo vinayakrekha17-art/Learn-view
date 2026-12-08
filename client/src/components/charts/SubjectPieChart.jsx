@@ -14,9 +14,10 @@ const COLORS = [
 export default function SubjectPieChart({ data }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
-  const total = data ? data.reduce((sum, d) => sum + (d.duration || 0), 0) : 0;
+  const nonZeroData = (data || []).filter((d) => (d.duration || 0) > 0);
+  const total = nonZeroData.reduce((sum, d) => sum + (d.duration || 0), 0);
 
-  if (!data || data.length === 0 || total === 0) {
+  if (nonZeroData.length === 0 || total === 0) {
     return (
       <div className="flex h-56 flex-col items-center justify-center text-xs text-slate-400">
         <span className="font-semibold text-slate-500">No study sessions recorded this week</span>
@@ -26,16 +27,22 @@ export default function SubjectPieChart({ data }) {
   }
 
   // Calculate cumulative angles for donut chart immutably
-  const segments = data.reduce(
+  const segments = nonZeroData.reduce(
     (acc, d, i) => {
       const angle = total > 0 ? (d.duration / total) * 360 : 0;
       const startAngle = acc.currentAngle;
+      const computedPct = Math.round((d.duration / total) * 100);
       acc.list.push({
         ...d,
-        color: COLORS[i % COLORS.length],
+        color: d.color || COLORS[i % COLORS.length],
         startAngle,
         angle,
         hours: (d.duration / 3600).toFixed(1),
+        displayDuration:
+          d.duration < 360
+            ? `${Math.max(1, Math.round(d.duration / 60))}m`
+            : `${(d.duration / 3600).toFixed(1)}h`,
+        displayPct: d.percentage ?? computedPct,
       });
       acc.currentAngle += angle;
       return acc;
@@ -102,9 +109,9 @@ export default function SubjectPieChart({ data }) {
                 </span>
               </div>
               <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-semibold shrink-0">
-                <span>{seg.hours}h</span>
+                <span>{seg.displayDuration}</span>
                 <span className="text-[11px] font-bold text-slate-900 dark:text-white">
-                  ({seg.percentage || Math.round((seg.duration / (total || 1)) * 100)}%)
+                  ({seg.displayPct}%)
                 </span>
               </div>
             </div>

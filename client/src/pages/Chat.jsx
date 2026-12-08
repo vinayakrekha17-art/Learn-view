@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import api from "../api/client";
 import MarkdownRenderer from "../components/MarkdownRenderer";
+import { useSubscription } from "../context/SubscriptionContext";
+import UpgradePromptBanner, { QuotaPill } from "../components/UpgradePromptBanner";
 import {
   Sparkles,
   Send,
@@ -25,6 +27,8 @@ import {
 } from "lucide-react";
 
 export default function Chat() {
+  const { usage, refreshSubscription } = useSubscription();
+  const [limitError, setLimitError] = useState(null);
   const [input, setInput] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [listening, setListening] = useState(false);
@@ -47,7 +51,7 @@ export default function Chat() {
     {
       role: "assistant",
       content:
-        "Hi! I’m your StudySense AI Tutor powered by Google Gemini. Ask me any technical, academic, or programming question in Java, DBMS, Python, OS, or Networks. You can also upload course PDF materials to get answers grounded directly in your syllabus with page citations.",
+        "Hi! I’m your LearnView AI Tutor powered by Google Gemini. Ask me any technical, academic, or programming question in Java, DBMS, Python, OS, or Networks. You can also upload course PDF materials to get answers grounded directly in your syllabus with page citations.",
       citations: [],
       isGrounded: false,
     },
@@ -115,7 +119,7 @@ export default function Chat() {
                 {
                   role: "assistant",
                   content:
-                    "Hi! I’m your StudySense AI Tutor. How can I help you understand your coursework today?",
+                    "Hi! I’m your LearnView AI Tutor. How can I help you understand your coursework today?",
                   citations: [],
                   isGrounded: false,
                 },
@@ -177,6 +181,7 @@ export default function Chat() {
     setUploadingPdf(true);
     setUploadMsg("");
     setError("");
+    setLimitError(null);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -188,8 +193,16 @@ export default function Chat() {
       setUploadMsg(`Indexed "${file.name}" (${data.pagesIndexed} pages, ${data.chunksIndexed} chunks)`);
       await loadDocuments();
       setSelectedDocId(data.document?._id || "");
+      refreshSubscription();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || "Failed to upload and index PDF");
+      const errData = err.response?.data;
+      if (err.response?.status === 402 || errData?.code === "PLAN_LIMIT_REACHED") {
+        setLimitError({
+          message: errData.detail || errData.error,
+          recommendedUpgradePlan: errData.recommendedUpgradePlan || "pro",
+        });
+      }
+      setError(errData?.error || err.message || "Failed to upload and index PDF");
     } finally {
       setUploadingPdf(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -233,6 +246,7 @@ export default function Chat() {
       setInput("");
     }
     setError("");
+    setLimitError(null);
     setLoading(true);
 
     try {
@@ -266,7 +280,10 @@ export default function Chat() {
           if (data.sessionId && data.sessionId !== activeSessionId) {
             setActiveSessionId(data.sessionId);
           }
-        } catch {
+        } catch (sendErr) {
+          if (sendErr?.response?.status === 402 || sendErr?.response?.data?.code === "PLAN_LIMIT_REACHED") {
+            throw sendErr;
+          }
           const { data } = await api.post("/api/v1/chat/query", {
             question: text,
             sessionId: activeSessionId,
@@ -290,8 +307,16 @@ export default function Chat() {
         },
       ]);
       await refreshSessions();
+      refreshSubscription();
     } catch (err) {
-      setError(err.response?.data?.error || err.message || "Failed to get reply");
+      const errData = err.response?.data;
+      if (err.response?.status === 402 || errData?.code === "PLAN_LIMIT_REACHED") {
+        setLimitError({
+          message: errData.detail || errData.error,
+          recommendedUpgradePlan: errData.recommendedUpgradePlan || "pro",
+        });
+      }
+      setError(errData?.error || err.message || "Failed to get reply");
       setMessages((prev) => prev.slice(0, -1));
     } finally {
       setLoading(false);
@@ -347,6 +372,10 @@ export default function Chat() {
       {/* LEFT: CONVERSATION & MATERIAL SIDEBAR */}
       <div className="w-full md:w-72 shrink-0 flex flex-col gap-4">
         {/* New Chat & Ingestion Button */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <QuotaPill label="AI Chat" quota={usage?.quotas?.aiChat} />
+          <QuotaPill label="Uploads" quota={usage?.quotas?.documentUploads} />
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -461,7 +490,7 @@ export default function Chat() {
                 >
                   <div className="flex items-center justify-between gap-3 mb-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-70">
-                      {isUser ? "You" : "StudySense AI Tutor"}
+                      {isUser ? "You" : "LearnView AI Tutor"}
                     </span>
                     {!isUser && msg.isGrounded && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-900/40">
@@ -647,28 +676,33 @@ export default function Chat() {
               <div className="w-7 h-7 rounded-full bg-[#243B80] dark:bg-[#6366F1] text-white flex items-center justify-center shadow-xs">
                 <Sparkles className="w-3.5 h-3.5 animate-spin" />
               </div>
-              <span className="font-medium">StudySense AI Tutor is reasoning with Google Gemini…</span>
+              <span className="font-medium">LearnView AI Tutor is reasoning with Google Gemini…</span>
             </div>
           )}
           <div ref={bottomRef} />
         </div>
 
         {error && (
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 border-t border-red-200 dark:border-red-900/50 text-xs text-red-600 dark:text-red-400 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
-              <span>{error}</span>
+          <div className="p-3 bg-red-50 dark:bg-red-950/40 border-t border-red-200 dark:border-red-900/50 text-xs text-red-600 dark:text-red-400 space-y-2">
+            {limitError && (
+              <UpgradePromptBanner limitError={limitError} onDismiss={() => setLimitError(null)} />
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+                <span>{error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+                  if (lastUser) handleSendMessage(null, lastUser.content);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 font-semibold text-[11px] hover:bg-red-200 dark:hover:bg-red-800 transition"
+              >
+                Retry
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                const lastUser = [...messages].reverse().find((m) => m.role === "user");
-                if (lastUser) handleSendMessage(null, lastUser.content);
-              }}
-              className="px-2.5 py-1 rounded-lg bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 font-semibold text-[11px] hover:bg-red-200 dark:hover:bg-red-800 transition"
-            >
-              Retry
-            </button>
           </div>
         )}
 

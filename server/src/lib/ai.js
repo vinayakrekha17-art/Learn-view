@@ -9,7 +9,7 @@ function getOpenAI() {
   return openaiClient;
 }
 
-export const TUTOR_SYSTEM = `You are StudySense, a precise university study tutor.
+export const TUTOR_SYSTEM = `You are LearnView, a precise university study tutor.
 Answer the student's latest question directly and correctly.
 Rules:
 - Stay on the exact topic they asked. Do not switch to a nearby or related subject.
@@ -39,7 +39,7 @@ export async function completeWithOpenAI(opts) {
   ];
   const response = await client.chat.completions.create({
     model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    temperature: opts.json ? 0.2 : 0.3,
+    temperature: typeof opts.temperature === "number" ? opts.temperature : opts.json ? 0.2 : 0.3,
     messages,
     ...(opts.json ? { response_format: { type: "json_object" } } : {}),
   });
@@ -77,7 +77,8 @@ export async function completeWithGemini(opts) {
       ? { systemInstruction: { parts: [{ text: opts.system }] } }
       : {}),
     generationConfig: {
-      maxOutputTokens: 4096,
+      maxOutputTokens: Number(opts.maxOutputTokens) || 4096,
+      ...(typeof opts.temperature === "number" ? { temperature: opts.temperature } : {}),
       ...(opts.json ? { responseMimeType: "application/json" } : {}),
     },
   };

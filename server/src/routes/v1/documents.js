@@ -2,6 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import mongoose from "mongoose";
 import { requireAuth } from "../../middleware/auth.js";
+import { requireEntitlement } from "../../middleware/entitlements.js";
 import Document from "../../models/Document.js";
 import DocumentChunk from "../../models/DocumentChunk.js";
 import { localStore } from "../../lib/localStore.js";
@@ -45,7 +46,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST /api/v1/documents/upload - Ingest PDF, extract text, chunk, embed
-router.post("/upload", upload.single("file"), async (req, res) => {
+router.post("/upload", requireEntitlement("documentUploads"), upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No PDF file provided" });
@@ -112,6 +113,8 @@ router.post("/upload", upload.single("file"), async (req, res) => {
     } else {
       localStore.saveChunks(chunkDocs);
     }
+
+    await req.consumeEntitlement?.();
 
     res.status(201).json({
       success: true,

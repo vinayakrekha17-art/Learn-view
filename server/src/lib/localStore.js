@@ -123,6 +123,9 @@ function getInitialData() {
     documents: [],
     documentChunks: [],
     ragSessions: [],
+    subscriptions: [],
+    usageRecords: [],
+    paymentTransactions: [],
   };
 }
 
@@ -191,7 +194,8 @@ class LocalStore {
       id: `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       email: cleanEmail,
       passwordHash,
-      name: name || cleanEmail.split("@")[0],
+      name: String(name || "").trim(),
+      status: "active",
       semester: semester || "",
       institution: institution || "",
       createdAt: new Date().toISOString(),
@@ -247,36 +251,54 @@ class LocalStore {
 
   // Subjects
   getSubjects(userId) {
-    const list = this.data.subjects.filter(
-      (s) => !userId || s.userId === userId || !s.userId
-    );
+    const list = userId
+      ? this.data.subjects.filter((s) => String(s.userId) === String(userId))
+      : [];
     return list.map((s) => ({ ...s, _id: s.id }));
   }
 
-  createSubject({ userId, name, color, targetDailyMinutes }) {
+  createSubject({ userId, name, color, weeklyTarget, targetDailyMinutes }) {
+    const cleanName = String(name).trim();
+    const wt =
+      weeklyTarget != null && Number(weeklyTarget) > 0
+        ? Number(weeklyTarget)
+        : targetDailyMinutes
+        ? Math.max(1, Math.round((Number(targetDailyMinutes) * 7) / 60))
+        : 5;
     const newSub = {
-      id: `sub_${Date.now()}`,
+      id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       userId: userId || null,
-      name: String(name).trim(),
+      name: cleanName,
       color: color || "#6366f1",
-      targetDailyMinutes: Number(targetDailyMinutes) || 60,
+      weeklyTarget: wt,
+      targetDailyMinutes: Number(targetDailyMinutes) || Math.max(1, Math.round((wt * 60) / 7)),
     };
     this.data.subjects.push(newSub);
     this.save();
     return { ...newSub, _id: newSub.id };
   }
 
-  updateSubject(id, { name, color, targetDailyMinutes }) {
-    const sub = this.data.subjects.find((s) => s.id === id || s._id === id);
+  updateSubject(id, { name, color, weeklyTarget, targetDailyMinutes }, userId = null) {
+    const sub = this.data.subjects.find(
+      (s) => (s.id === id || s._id === id) && (!userId || String(s.userId) === String(userId))
+    );
     if (!sub) return null;
     const oldName = sub.name;
     if (name) sub.name = String(name).trim();
     if (color) sub.color = color;
-    if (targetDailyMinutes) sub.targetDailyMinutes = Number(targetDailyMinutes);
+    if (weeklyTarget !== undefined && Number(weeklyTarget) > 0) {
+      sub.weeklyTarget = Number(weeklyTarget);
+      sub.targetDailyMinutes = Math.max(1, Math.round((sub.weeklyTarget * 60) / 7));
+    } else if (targetDailyMinutes) {
+      sub.targetDailyMinutes = Number(targetDailyMinutes);
+      sub.weeklyTarget = Math.max(1, Math.round((sub.targetDailyMinutes * 7) / 60));
+    }
 
-    if (name && oldName !== name) {
+    if (name && oldName !== sub.name) {
       this.data.sessions.forEach((sess) => {
-        if (sess.subject === oldName) sess.subject = name;
+        if (sess.subject === oldName && (!userId || String(sess.userId) === String(userId))) {
+          sess.subject = sub.name;
+        }
       });
     }
 
@@ -284,8 +306,10 @@ class LocalStore {
     return { ...sub, _id: sub.id };
   }
 
-  deleteSubject(id) {
-    const idx = this.data.subjects.findIndex((s) => s.id === id || s._id === id);
+  deleteSubject(id, userId = null) {
+    const idx = this.data.subjects.findIndex(
+      (s) => (s.id === id || s._id === id) && (!userId || String(s.userId) === String(userId))
+    );
     if (idx === -1) return null;
     const removed = this.data.subjects.splice(idx, 1)[0];
     this.save();
@@ -1061,6 +1085,150 @@ class LocalStore {
     this.data.ragSessions.splice(idx, 1);
     this.save();
     return true;
+  }
+
+  // Subscriptions
+  getSubscription(userId) {
+    if (!this.data.subscriptions) this.data.subscriptions = [];
+    const sub = this.data.subscriptions.find((s) => String(s.userId) === String(userId));
+    return sub ? { ...sub } : null;
+  }
+
+  upsertSubscription(userId, patch) {
+    if (!this.data.subscriptions) this.data.subscriptions = [];
+    const uid = String(userId);
+    const idx = this.data.subscriptions.findIndex((s) => String(s.userId) === uid);
+    const now = new Date().toISOString();
+    if (idx === -1) {
+      const record = {
+        _id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: uid,
+        planId: "free",
+        billingCycle: "monthly",
+        status: "active",
+        currentPeriodStart: now,
+        currentPeriodEnd: null,
+        cancelAtPeriodEnd: false,
+        cancelledAt: null,
+        scheduledPlanId: null,
+        scheduledBillingCycle: null,
+        gateway: "none",
+        lastOrderId: null,
+        lastPaymentId: null,
+        pendingOrderId: null,
+        pendingPlanId: null,
+        pendingBillingCycle: null,
+        metadata: {},
+        createdAt: now,
+        updatedAt: now,
+        ...patch,
+      };
+      this.data.subscriptions.push(record);
+      this.save();
+      return { ...record };
+    }
+    this.data.subscriptions[idx] = {
+      ...this.data.subscriptions[idx],
+      ...patch,
+      updatedAt: now,
+    };
+    this.save();
+    return { ...this.data.subscriptions[idx] };
+  }
+
+  // Usage Records
+  getUsageRecord(userId, periodKey) {
+    if (!this.data.usageRecords) this.data.usageRecords = [];
+    const uid = String(userId);
+    const rec = this.data.usageRecords.find((u) => String(u.userId) === uid && u.periodKey === periodKey);
+    return rec ? { ...rec } : null;
+  }
+
+  upsertUsageRecord(userId, periodKey, updater) {
+    if (!this.data.usageRecords) this.data.usageRecords = [];
+    const uid = String(userId);
+    let idx = this.data.usageRecords.findIndex((u) => String(u.userId) === uid && u.periodKey === periodKey);
+    const now = new Date().toISOString();
+    if (idx === -1) {
+      const fresh = {
+        _id: `usage_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: uid,
+        periodKey,
+        periodStart: now,
+        periodEnd: now,
+        aiNotes: 0,
+        aiChat: 0,
+        aiQuiz: 0,
+        documentUploads: 0,
+        processedKeys: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+      const next = typeof updater === "function" ? updater(fresh) : { ...fresh, ...updater };
+      this.data.usageRecords.push(next);
+      this.save();
+      return { ...next };
+    }
+    const existing = { ...this.data.usageRecords[idx] };
+    const next = typeof updater === "function" ? updater(existing) : { ...existing, ...updater };
+    next.updatedAt = now;
+    this.data.usageRecords[idx] = next;
+    this.save();
+    return { ...next };
+  }
+
+  // Payment Transactions
+  getPaymentTransactions(userId, limit = 25) {
+    if (!this.data.paymentTransactions) this.data.paymentTransactions = [];
+    const uid = String(userId);
+    return this.data.paymentTransactions
+      .filter((t) => String(t.userId) === uid)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, limit)
+      .map((t) => ({ ...t }));
+  }
+
+  findPaymentByOrderOrPaymentId({ razorpayOrderId, razorpayPaymentId }) {
+    if (!this.data.paymentTransactions) this.data.paymentTransactions = [];
+    return (
+      this.data.paymentTransactions.find(
+        (t) =>
+          (razorpayPaymentId && t.razorpayPaymentId === razorpayPaymentId) ||
+          (razorpayOrderId && t.razorpayOrderId === razorpayOrderId)
+      ) || null
+    );
+  }
+
+  createPaymentTransaction(doc) {
+    if (!this.data.paymentTransactions) this.data.paymentTransactions = [];
+    const now = new Date().toISOString();
+    const record = {
+      _id: `pay_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: now,
+      updatedAt: now,
+      ...doc,
+    };
+    this.data.paymentTransactions.unshift(record);
+    this.save();
+    return { ...record };
+  }
+
+  updatePaymentTransaction(match, patch) {
+    if (!this.data.paymentTransactions) this.data.paymentTransactions = [];
+    const idx = this.data.paymentTransactions.findIndex((t) => {
+      if (match._id && t._id === match._id) return true;
+      if (match.razorpayOrderId && t.razorpayOrderId === match.razorpayOrderId) return true;
+      if (match.razorpayPaymentId && t.razorpayPaymentId === match.razorpayPaymentId) return true;
+      return false;
+    });
+    if (idx === -1) return null;
+    this.data.paymentTransactions[idx] = {
+      ...this.data.paymentTransactions[idx],
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    this.save();
+    return { ...this.data.paymentTransactions[idx] };
   }
 }
 

@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440">
+  <!-- Stylesheet for consistent textbook typography -->
+  <style>
+    .title { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; font-weight: 700; fill: #1e293b; }
+    .subtitle { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12px; fill: #64748b; }
+    .label { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 600; fill: #334155; }
+    .small-label { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 11px; fill: #475569; }
+    .coord { font-family: monospace; font-size: 11px; fill: #64748b; font-weight: 500; }
+    .legend-text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 500; fill: #1e293b; }
+  </style>
+
+  <!-- Definitions (Markers & Gradients) -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0ea5e9"/>
+    </marker>
+    <marker id="arrow-subtle" viewBox="0 0 10 10" refX="16" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="860" height="440" fill="#f8fafc" rx="8"/>
+
+  <!-- Diagram Title & Subtitle -->
+  <text x="35" y="35" class="title">Consistent Hashing Ring Architecture</text>
+  <text x="35" y="53" class="subtitle">Distribution of Physical Nodes across Virtual Nodes (vnodes) on a 360-degree Hash Space</text>
+
+  <!-- ==================== HASH RING SECTION ==================== -->
+  
+  <g transform="translate(260, 240)">
+    <!-- Outer Coordinate Track -->
+    <circle cx="0" cy="0" r="160" fill="none" stroke="#f1f5f9" stroke-width="24"/>
+    
+    <!-- Main Hash Ring -->
+    <circle cx="0" cy="0" r="145" fill="none" stroke="url(#ring-grad)" stroke-width="4" stroke-dasharray="4 4"/>
+    <circle cx="0" cy="0" r="130" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+
+    <!-- Clockwise Traversal Indicator Arc -->
+    <path d="M 0 -145 A 145 145 0 0 1 125 72" fill="none" stroke="#0ea5e9" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+    <text x="95" y="-30" class="small-label" fill="#0ea5e9" font-weight="700">Clockwise Traversal</text>
+
+    <!-- Coordinate Ticks & Labels (Angles in degrees mapped to positions) -->
+    <!-- 0° (Top) -->
+    <line x1="0" y1="-148" x2="0" y2="-142" stroke="#64748b" stroke-width="2"/>
+    <text x="0" y="-162" text-anchor="middle" class="coord">000</text>
+
+    <!-- 45° -->
+    <line x1="102" y1="-102" x2="98" y2="-98" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="116" y="-110" text-anchor="start" class="coord">045</text>
+
+    <!-- 90° (Right) -->
+    <line x1="142" y1="0" x2="148" y2="0" stroke="#64748b" stroke-width="2"/>
+    <text x="165" y="4" text-anchor="start" class="coord">090</text>
+
+    <!-- 135° -->
+    <line x1="102" y1="102" x2="98" y2="98" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="116" y="118" text-anchor="start" class="coord">135</text>
+
+    <!-- 180° (Bottom) -->
+    <line x1="0" y1="142" x2="0" y2="148" stroke="#64748b" stroke-width="2"/>
+    <text x="0" y="165" text-anchor="middle" class="coord">180</text>
+
+    <!-- 225° -->
+    <line x1="-102" y1="102" x2="-98" y2="98" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="-124" y="118" text-anchor="end" class="coord">225</text>
+
+    <!-- 270° (Left) -->
+    <line x1="-142" y1="0" x2="-148" y2="0" stroke="#64748b" stroke-width="2"/>
+    <text x="-165" y="4" text-anchor="end" class="coord">270</text>
+
+    <!-- 315° -->
+    <line x1="-102" y1="-102" x2="-98" y2="-98" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="-124" y="-110" text-anchor="end" class="coord">315</text>
+
+
+    <!-- ==================== VIRTUAL NODES (Vnoden) ==================== -->
+    <!-- Colors: Node A = #3b82f6 (Blue), Node B = #10b981 (Green), Node C = #f59e0b (Amber) -->
+
+    <!-- Node A vnodes: 30° (A1), 150° (A2), 270° (A3) -->
+    <!-- A1: 30 deg -> x = 130*sin(30) = 65, y = -130*cos(30) = -112.5 -->
+    <g transform="translate(65, -112.5)">
+      <circle cx="0" cy="0" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#1e40af" font-weight="700">A₁</text>
+    </g>
+    <!-- A2: 150 deg -> x = 65, y = 112.5 -->
+    <g transform="translate(65, 112.5)">
+      <circle cx="0" cy="0" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#1e40af" font-weight="700">A₂</text>
+    </g>
+    <!-- A3: 270 deg -> x = -130, y = 0 -->
+    <g transform="translate(-130, 0)">
+      <circle cx="0" cy="0" r="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#1e40af" font-weight="700">A₃</text>
+    </g>
+
+    <!-- Node B vnodes: 80° (B1), 200° (B2), 310° (B3) -->
+    <!-- B1: 80 deg -> x = 128, y = -22.5 -->
+    <g transform="translate(128, -22.5)">
+      <circle cx="0" cy="0" r="10" fill="#ecfdf5" stroke="#10b981" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#047857" font-weight="700">B₁</text>
+    </g>
+    <!-- B2: 200 deg -> x = -44.5, y = 122 -->
+    <g transform="translate(-44.5, 122)">
+      <circle cx="0" cy="0" r="10" fill="#ecfdf5" stroke="#10b981" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#047857" font-weight="700">B₂</text>
+    </g>
+    <!-- B3: 310 deg -> x = -99.5, y = -83.5 -->
+    <g transform="translate(-99.5, -83.5)">
+      <circle cx="0" cy="0" r="10" fill="#ecfdf5" stroke="#10b981" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#047857" font-weight="700">B₃</text>
+    </g>
+
+    <!-- Node C vnodes: 120° (C1), 240° (C2), 345° (C3) -->
+    <!-- C1: 120 deg -> x = 112.5, y = 65 -->
+    <g transform="translate(112.5, 65)">
+      <circle cx="0" cy="0" r="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#b45309" font-weight="700">C₁</text>
+    </g>
+    <!-- C2: 240 deg -> x = -112.5, y = 65 -->
+    <g transform="translate(-112.5, 65)">
+      <circle cx="0" cy="0" r="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#b45309" font-weight="700">C₂</text>
+    </g>
+    <!-- C3: 345 deg -> x = 33.6, y = -125.5 -->
+    <g transform="translate(33.6, -125.5)">
+      <circle cx="0" cy="0" r="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="3"/>
+      <text x="0" y="4" text-anchor="middle" class="small-label" fill="#b45309" font-weight="700">C₃</text>
+    </g>
+
+
+    <!-- ==================== DATA KEY & LOOKUP ROUTING ==================== -->
+    
+    <!-- Data Key placed at ~55° (x = 106.5, y = -74.5) -->
+    <g transform="translate(106.5, -74.5)">
+      <circle cx="0" cy="0" r="7" fill="#ef4444"/>
+      <circle cx="0" cy="0" r="12" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <!-- Key Label Box -->
+      <rect x="18" y="-12" width="65" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="50" y="3" text-anchor="middle" class="small-label" fill="#ef4444" font-weight="700">Key: "UserX"</text>
+    </g>
+
+    <!-- Routing Path Arrow from Key (~55°) to next vnode B1 (80°) -->
+    <!-- Arc curving along the ring from (106.5, -74.5) to (128, -22.5) -->
+    <path d="M 112 -65 Q 135 -45 125 -26" fill="none" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-subtle)" stroke-dasharray="3 3"/>
+    <text x="148" y="-45" class="small-label" fill="#ef4444" font-size="10px">Assigned to</text>
+
+  </g>
+
+
+  <!-- ==================== PHYSICAL NODES LEGEND / PANEL ==================== -->
+  
+  <g transform="translate(600, 80)">
+    <!-- Panel Background -->
+    <rect x="0" y="0" width="225" height="315" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    
+    <text x="20" y="30" class="label">Physical Nodes</text>
+    <text x="20" y="48" class="subtitle">Mapped to Virtual Nodes</text>
+
+    <line x1="20" y1="60" x2="205" y2="60" stroke="#f1f5f9" stroke-width="1"/>
+
+    <!-- Node A Card -->
+    <g transform="translate(20, 75)">
+      <rect x="0" y="0" width="185" height="65" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+      <circle cx="16" cy="20" r="6" fill="#3b82f6"/>
+      <text x="32" y="24" class="label" fill="#1e40af">Node A</text>
+      <text x="169" y="24" text-anchor="end" class="small-label" fill="#3b82f6">Server 01</text>
+      <text x="16" y="45" class="small-label" fill="#60a5fa">Virtual Nodes:</text>
+      <text x="102" y="45" class="small-label" fill="#1e40af" font-weight="600">A₁, A₂, A₃</text>
+    </g>
+
+    <!-- Node B Card -->
+    <g transform="translate(20, 150)">
+      <rect x="0" y="0" width="185" height="65" rx="6" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1"/>
+      <circle cx="16" cy="20" r="6" fill="#10b981"/>
+      <text x="32" y="24" class="label" fill="#047857">Node B</text>
+      <text x="169" y="24" text-anchor="end" class="small-label" fill="#10b981">Server 02</text>
+      <text x="16" y="45" class="small-label" fill="#34d399">Virtual Nodes:</text>
+      <text x="102" y="45" class="small-label" fill="#047857" font-weight="600">B₁, B₂, B₃</text>
+    </g>
+
+    <!-- Node C Card -->
+    <g transform="translate(20, 225)">
+      <rect x="0" y="0" width="185" height="65" rx="6" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+      <circle cx="16" cy="20" r="6" fill="#f59e0b"/>
+      <text x="32" y="24" class="label" fill="#b45309">Node C</text>
+      <text x="169" y="24" text-anchor="end" class="small-label" fill="#f59e0b">Server 03</text>
+      <text x="16" y="45" class="small-label" fill="#fbbf24">Virtual Nodes:</text>
+      <text x="102" y="45" class="small-label" fill="#b45309" font-weight="600">C₁, C₂, C₃</text>
+    </g>
+  </g>
+
+
+  <!-- ==================== FOOTER / EXPLANATION BOX ==================== -->
+  
+  <g transform="translate(35, 365)">
+    <rect x="0" y="0" width="530" height="45" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <circle cx="20" cy="22" r="4" fill="#0ea5e9"/>
+    <text x="35" y="26" class="small-label">
+      <tspan font-weight="600" fill="#1e293b">Routing Rule:</tspan> 
+      A data key is hashed onto the ring and mapped clockwise to the nearest virtual node.
+    </text>
+  </g>
+
+</svg>

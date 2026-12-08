@@ -82,7 +82,7 @@ describe("STUDYSENSE HTTP API INTEGRATION VERIFICATION", () => {
     assert.strictEqual(data.service, "StudySense AI Assistant API");
   });
 
-  test("2. Auth: Register and Login return valid JWT token", async () => {
+  test("2. Auth: Register requires manual Login, and Login returns valid JWT token", async () => {
     const testEmail = `student_${Date.now()}@studysense.ai`;
     const regRes = await fetch(`${baseUrl}/api/auth/register`, {
       method: "POST",
@@ -95,8 +95,7 @@ describe("STUDYSENSE HTTP API INTEGRATION VERIFICATION", () => {
     });
     assert.strictEqual(regRes.status, 201);
     const regData = await regRes.json();
-    assert.ok(regData.token, "Register should return JWT token");
-    authToken = regData.token;
+    assert.strictEqual(regData.token, undefined, "Register must NOT auto-issue JWT token");
 
     // Login check
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
@@ -110,6 +109,7 @@ describe("STUDYSENSE HTTP API INTEGRATION VERIFICATION", () => {
     assert.strictEqual(loginRes.status, 200);
     const loginData = await loginRes.json();
     assert.ok(loginData.token, "Login should return JWT token");
+    authToken = loginData.token;
   });
 
   test("3. Timer API: Start, Active Recovery, Pause, Resume, and Finish with Duration Agreement", async () => {

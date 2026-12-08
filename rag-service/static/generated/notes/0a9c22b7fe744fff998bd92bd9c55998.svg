@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="100%" height="100%">
+  <defs>
+    <!-- Arrow marker -->
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+    <!-- Drop shadow filter -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.06"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0f172a" flood-opacity="0.04"/>
+    </filter>
+  </defs>
+
+  <!-- Clean Canvas Background -->
+  <rect width="860" height="440" fill="#ffffff"/>
+
+  <!-- Diagram Title -->
+  <text x="430" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0f172a" text-anchor="middle">Python Execution Architecture</text>
+  <text x="430" y="56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#64748b" text-anchor="middle">From Source Code to Bytecode and Execution</text>
+
+  <!-- ================= STAGE 1: SOURCE CODE ================= -->
+  <g transform="translate(40, 95)" filter="url(#shadow)">
+    <rect width="140" height="260" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <!-- Header -->
+    <path d="M 0 10 A 10 10 0 0 1 10 0 L 130 0 A 10 10 0 0 1 140 10 L 140 38 L 0 38 Z" fill="#e2e8f0"/>
+    <text x="70" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">Source File</text>
+    
+    <!-- Code block UI -->
+    <rect x="15" y="55" width="110" height="180" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="25" y="78" font-family="Consolas, Monaco, monospace" font-size="11" fill="#2563eb"># script.py</text>
+    <text x="25" y="100" font-family="Consolas, Monaco, monospace" font-size="11" fill="#0f172a"><tspan font-weight="bold" fill="#7c3aed">def</tspan> <tspan fill="#2563eb">add</tspan>(a, b):</text>
+    <text x="35" y="120" font-family="Consolas, Monaco, monospace" font-size="11" fill="#0f172a"><tspan font-weight="bold" fill="#7c3aed">return</tspan> a + b</text>
+    <text x="25" y="150" font-family="Consolas, Monaco, monospace" font-size="11" fill="#0f172a">x = <tspan fill="#059669">10</tspan></text>
+    <text x="25" y="170" font-family="Consolas, Monaco, monospace" font-size="11" fill="#0f172a">y = <tspan fill="#059669">20</tspan></text>
+    <text x="25" y="195" font-family="Consolas, Monaco, monospace" font-size="11" fill="#0f172a"><tspan fill="#2563eb">print</tspan>(add(x,y))</text>
+    
+    <!-- Tag -->
+    <rect x="25" y="278" width="90" height="24" rx="4" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+    <text x="70" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#1d4ed8" text-anchor="middle">.py Source</text>
+  </g>
+
+  <!-- Arrow 1 -->
+  <line x1="185" y1="225" x2="228" y2="225" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- ================= STAGE 2: CPYTHON COMPILER ================= -->
+  <g transform="translate(235, 95)" filter="url(#shadow)">
+    <rect width="180" height="260" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
+    <!-- Header -->
+    <path d="M 0 10 A 10 10 0 0 1 10 0 L 170 0 A 10 10 0 0 1 180 10 L 180 44 L 0 44 Z" fill="#eff6ff"/>
+    <text x="90" y="27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#1e40af" text-anchor="middle">CPython Compiler</text>
+
+    <!-- Sub-components inside Compiler -->
+    <rect x="20" y="65" width="140" height="50" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="90" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">1. Lexer &amp; Parser</text>
+    <text x="90" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b" text-anchor="middle">AST Generation</text>
+
+    <!-- Flow indicator inside -->
+    <line x1="90" y1="115" x2="90" y2="133" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+    <rect x="20" y="135" width="140" height="50" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="90" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">2. Bytecode Gen</text>
+    <text x="90" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" fill="#64748b" text-anchor="middle">Code Object Compilation</text>
+
+    <!-- Tag -->
+    <rect x="45" y="208" width="90" height="24" rx="4" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+    <text x="90" y="224" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#1d4ed8" text-anchor="middle">Parser / AST</text>
+  </g>
+
+  <!-- Arrow 2 -->
+  <line x1="420" y1="225" x2="463" y2="225" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- ================= STAGE 3: BYTECODE ================= -->
+  <g transform="translate(470, 135)" filter="url(#shadow)">
+    <rect width="110" height="180" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <!-- Header -->
+    <path d="M 0 10 A 10 10 0 0 1 10 0 L 100 0 A 10 10 0 0 1 110 10 L 110 38 L 0 38 Z" fill="#e2e8f0"/>
+    <text x="55" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">Bytecode</text>
+    
+    <!-- Hex dump UI -->
+    <rect x="12" y="52" width="86" height="74" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+    <text x="20" y="70" font-family="Consolas, Monaco, monospace" font-size="10" fill="#38bdf8">64 00 00 64</text>
+    <text x="20" y="86" font-family="Consolas, Monaco, monospace" font-size="10" fill="#38bdf8">01 00 6b 00</text>
+    <text x="20" y="102" font-family="Consolas, Monaco, monospace" font-size="10" fill="#34d399">LOAD_FAST</text>
+    <text x="20" y="116" font-family="Consolas, Monaco, monospace" font-size="10" fill="#34d399">BINARY_ADD</text>
+    
+    <!-- Tag -->
+    <rect x="15" y="140" width="80" height="24" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="55" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#475569" text-anchor="middle">.pyc File</text>
+  </g>
+
+  <!-- Arrow 3 -->
+  <line x1="585" y1="225" x2="628" y2="225" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- ================= STAGE 4: PVM (PYTHON VIRTUAL MACHINE) ================= -->
+  <g transform="translate(635, 95)" filter="url(#shadow)">
+    <rect width="185" height="260" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+    <!-- Header -->
+    <path d="M 0 10 A 10 10 0 0 1 10 0 L 175 0 A 10 10 0 0 1 185 10 L 185 44 L 0 44 Z" fill="#ecfdf5"/>
+    <text x="92.5" y="27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#065f46" text-anchor="middle">Python Virtual Machine</text>
+
+    <!-- PVM Internal Stack/Eval loop -->
+    <rect x="20" y="65" width="145" height="85" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="92.5" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#334155" text-anchor="middle">Evaluation Loop</text>
+    
+    <!-- Mini stack visual -->
+    <rect x="45" y="98" width="95" height="16" rx="3" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+    <text x="92.5" y="110" font-family="Consolas, Monaco, monospace" font-size="9" fill="#047857" text-anchor="middle">Stack: [ 30 ]</text>
+    
+    <rect x="45" y="118" width="95" height="16" rx="3" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="92.5" y="130" font-family="Consolas, Monaco, monospace" font-size="9" fill="#64748b" text-anchor="middle">Frame / Globals</text>
+
+    <!-- Tag -->
+    <rect x="47.5" y="208" width="90" height="24" rx="4" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1"/>
+    <text x="92.5" y="224" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#047857" text-anchor="middle">PVM Runtime</text>
+  </g>
+
+  <!-- ================= OUTPUT ================= -->
+  <!-- We can represent the final output bubbling out or shown as a console window below/right -->
+  <g transform="translate(685, 375)">
+    <rect x="0" y="0" width="85" height="30" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+    <text x="42.5" y="19" font-family="Consolas, Monaco, monospace" font-size="11" font-weight="600" fill="#38bdf8" text-anchor="middle">30</text>
+  </g>
+  <!-- Output arrow from PVM down to result -->
+  <line x1="727" y1="355" x2="727" y2="368" stroke="#059669" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="757" y="364" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="600" fill="#059669">Output</text>
+
+</svg>

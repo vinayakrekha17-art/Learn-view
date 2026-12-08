@@ -1,6 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../../middleware/auth.js";
+import { requireEntitlement } from "../../middleware/entitlements.js";
 import Document from "../../models/Document.js";
 import DocumentChunk from "../../models/DocumentChunk.js";
 import RAGChatSession from "../../models/RAGChatSession.js";
@@ -101,6 +102,8 @@ const handleChatQuery = async (req, res) => {
       } else {
         localStore.saveRAGSession(session);
       }
+
+      await req.consumeEntitlement?.();
 
       return res.json({
         sessionId: session._id,
@@ -205,6 +208,8 @@ const handleChatQuery = async (req, res) => {
       localStore.saveRAGSession(session);
     }
 
+    await req.consumeEntitlement?.();
+
     res.json({
       sessionId: session._id,
       answer: ragResult.answer,
@@ -229,8 +234,8 @@ const handleChatQuery = async (req, res) => {
   }
 };
 
-router.post("/query", handleChatQuery);
-router.post("/", handleChatQuery);
+router.post("/query", requireEntitlement("aiChat"), handleChatQuery);
+router.post("/", requireEntitlement("aiChat"), handleChatQuery);
 
 // POST /api/v1/chat/feedback - Helpful or Not Helpful rating
 router.post("/feedback", async (req, res) => {

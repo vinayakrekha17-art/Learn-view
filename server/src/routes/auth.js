@@ -6,10 +6,64 @@ import crypto from "crypto";
 import nodemailer from "nodemailer";
 import User from "../models/User.js";
 import PasswordReset from "../models/PasswordReset.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, isUserAdmin } from "../middleware/auth.js";
 import { localStore } from "../lib/localStore.js";
 
 const router = Router();
+
+// In-memory login rate limiter (per IP + email) to protect against brute force
+const LOGIN_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILED_LOGIN_ATTEMPTS = 10;
+const loginAttemptsMap = new Map();
+
+function getLoginRateKey(req, email) {
+  const ip = req.ip || req.headers["x-forwarded-for"] || "local";
+  return `${ip}:${String(email || "").toLowerCase()}`;
+}
+
+function checkLoginRateLimit(key) {
+  const entry = loginAttemptsMap.get(key);
+  if (!entry) return false;
+  if (Date.now() - entry.firstAttemptAt > LOGIN_ATTEMPT_WINDOW_MS) {
+    loginAttemptsMap.delete(key);
+    return false;
+  }
+  return entry.count >= MAX_FAILED_LOGIN_ATTEMPTS;
+}
+
+function recordFailedLoginAttempt(key) {
+  const now = Date.now();
+  const entry = loginAttemptsMap.get(key);
+  if (!entry || now - entry.firstAttemptAt > LOGIN_ATTEMPT_WINDOW_MS) {
+    loginAttemptsMap.set(key, { count: 1, firstAttemptAt: now });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function clearFailedLoginAttempts(key) {
+  loginAttemptsMap.delete(key);
+}
+
+function setSessionCookie(res, token, rememberMe = true) {
+  const maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+  res.cookie("sa_session", token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge,
+    path: "/",
+  });
+}
+
+function clearSessionCookie(res) {
+  res.clearCookie("sa_session", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+}
 
 function signToken(userId, rememberMe = true) {
   const secret = process.env.JWT_SECRET || "studysense_jwt_secret_dev_key_2026";
@@ -20,6 +74,30 @@ function signToken(userId, rememberMe = true) {
 
 function sha256Hex(input) {
   return crypto.createHash("sha256").update(input).digest("hex");
+}
+
+async function verifyPasswordWithMigration(user, plainPassword, saveFn) {
+  const stored = String(user?.passwordHash || "");
+  if (!stored) return false;
+
+  // Standard bcrypt verification
+  if (/^\$2[aby]\$/.test(stored)) {
+    return bcrypt.compare(plainPassword, stored);
+  }
+
+  // Safe upgrade path for legacy SHA-256 hex hashes or ancient plaintext records
+  let matched = false;
+  if (/^[a-f0-9]{64}$/i.test(stored)) {
+    matched = sha256Hex(plainPassword) === stored.toLowerCase();
+  } else {
+    matched = stored === plainPassword;
+  }
+
+  if (matched && saveFn) {
+    const upgradedHash = await bcrypt.hash(plainPassword, 10);
+    await saveFn(upgradedHash);
+  }
+  return matched;
 }
 
 function isValidEmail(email) {
@@ -40,8 +118,8 @@ async function sendResetEmail({ to, resetUrl }) {
   await transporter.sendMail({
     from,
     to,
-    subject: "Reset your StudySense AI password",
-    text: `Hello,\n\nWe received a request to reset your StudySense AI password.\n\nPlease open this link to set a new password:\n${resetUrl}\n\nThis link is valid for 30 minutes. If you didn't request a password reset, you can safely ignore this email.\n\nBest regards,\nStudySense AI Team`,
+    subject: "Reset your LearnView password",
+    text: `Hello,\n\nWe received a request to reset your LearnView password.\n\nPlease open this link to set a new password:\n${resetUrl}\n\nThis link is valid for 30 minutes. If you didn't request a password reset, you can safely ignore this email.\n\nBest regards,\nLearnView Team`,
   });
   return { sent: true };
 }
@@ -49,6 +127,11 @@ async function sendResetEmail({ to, resetUrl }) {
 const handleSignup = async (req, res) => {
   try {
     const { email, password, confirmPassword, name, semester, institution } = req.body || {};
+
+    const cleanName = typeof name === "string" ? name.trim() : "";
+    if (!cleanName) {
+      return res.status(400).json({ error: "Full Name is required" });
+    }
 
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
@@ -64,45 +147,54 @@ const handleSignup = async (req, res) => {
       return res.status(400).json({ error: "Password must be at least 8 characters long" });
     }
 
-    if (confirmPassword && String(password) !== String(confirmPassword)) {
+    if (confirmPassword !== undefined && String(password) !== String(confirmPassword)) {
       return res.status(400).json({ error: "Passwords do not match" });
     }
 
-    const cleanName = typeof name === "string" ? name.trim() : "";
     const cleanSemester = typeof semester === "string" ? semester.trim() : "";
     const cleanInstitution = typeof institution === "string" ? institution.trim() : "";
 
     if (mongoose.connection.readyState === 1) {
       const existing = await User.findOne({ email: trimmedEmail });
       if (existing) {
-        return res.status(409).json({ error: "An account with this email already exists" });
+        return res.status(409).json({
+          error: "An account with this email already exists. Please log in.",
+        });
       }
       const passwordHash = await bcrypt.hash(password, 10);
       const user = await User.create({
         email: trimmedEmail,
         passwordHash,
         name: cleanName,
+        status: "active",
         semester: cleanSemester,
         institution: cleanInstitution,
       });
-      const token = signToken(user._id.toString(), true);
+
+      // Ensure NO authenticated session or token is created during signup
+      clearSessionCookie(res);
       return res.status(201).json({
-        token,
+        ok: true,
+        requiresLogin: true,
         user: {
           id: user._id,
           email: user.email,
           name: user.name,
+          status: user.status || "active",
           semester: user.semester || "",
           institution: user.institution || "",
+          createdAt: user.createdAt,
         },
-        message: "Account created successfully",
+        message: "Registration successful! Please log in with your credentials.",
       });
     }
 
     // LocalStore offline fallback
     const existing = localStore.getUserByEmail(trimmedEmail);
     if (existing) {
-      return res.status(409).json({ error: "An account with this email already exists" });
+      return res.status(409).json({
+        error: "An account with this email already exists. Please log in.",
+      });
     }
     const passwordHash = await bcrypt.hash(password, 10);
     const user = localStore.createUser({
@@ -112,17 +204,21 @@ const handleSignup = async (req, res) => {
       semester: cleanSemester,
       institution: cleanInstitution,
     });
-    const token = signToken(user.id, true);
+
+    clearSessionCookie(res);
     return res.status(201).json({
-      token,
+      ok: true,
+      requiresLogin: true,
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
+        status: user.status || "active",
         semester: user.semester || "",
         institution: user.institution || "",
+        createdAt: user.createdAt,
       },
-      message: "Account created successfully",
+      message: "Registration successful! Please log in with your credentials.",
     });
   } catch (e) {
     console.error("Signup error:", e);
@@ -136,28 +232,60 @@ router.post("/register", handleSignup);
 router.post("/login", async (req, res) => {
   try {
     const { email, password, rememberMe = true } = req.body || {};
-    if (!email || !password) {
+    if (!email || !String(email).trim() || !password) {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
     const trimmedEmail = String(email).trim().toLowerCase();
+    if (!isValidEmail(trimmedEmail)) {
+      return res.status(400).json({ error: "Please enter a valid email address" });
+    }
+
+    const rateKey = getLoginRateKey(req, trimmedEmail);
+    if (checkLoginRateLimit(rateKey)) {
+      return res.status(429).json({
+        error: "Too many failed login attempts. Please try again later.",
+      });
+    }
 
     if (mongoose.connection.readyState === 1) {
       const user = await User.findOne({ email: trimmedEmail });
       if (!user) {
-        return res.status(401).json({ error: "Invalid email or password" });
+        recordFailedLoginAttempt(rateKey);
+        return res.status(401).json({
+          error: "No account found with this email. Please sign up.",
+        });
       }
-      const ok = await bcrypt.compare(password, user.passwordHash);
+
+      if (user.status && user.status !== "active") {
+        return res.status(403).json({
+          error: "This account is inactive or suspended.",
+        });
+      }
+
+      const ok = await verifyPasswordWithMigration(user, password, async (newHash) => {
+        user.passwordHash = newHash;
+        await user.save();
+      });
+
       if (!ok) {
-        return res.status(401).json({ error: "Invalid email or password" });
+        recordFailedLoginAttempt(rateKey);
+        return res.status(401).json({
+          error: "Incorrect password. Please try again.",
+        });
       }
+
+      clearFailedLoginAttempts(rateKey);
       const token = signToken(user._id.toString(), Boolean(rememberMe));
+      setSessionCookie(res, token, Boolean(rememberMe));
       return res.json({
         token,
         user: {
           id: user._id,
           email: user.email,
           name: user.name,
+          status: user.status || "active",
+          role: isUserAdmin(user) ? "admin" : "student",
           semester: user.semester || "",
           institution: user.institution || "",
         },
@@ -168,19 +296,40 @@ router.post("/login", async (req, res) => {
     // LocalStore offline fallback
     const user = localStore.getUserByEmail(trimmedEmail);
     if (!user) {
-      return res.status(401).json({ error: "Invalid email or password" });
+      recordFailedLoginAttempt(rateKey);
+      return res.status(401).json({
+        error: "No account found with this email. Please sign up.",
+      });
     }
-    const ok = await bcrypt.compare(password, user.passwordHash);
+
+    if (user.status && user.status !== "active") {
+      return res.status(403).json({
+        error: "This account is inactive or suspended.",
+      });
+    }
+
+    const ok = await verifyPasswordWithMigration(user, password, async (newHash) => {
+      localStore.updateUserPassword(user.id, newHash);
+    });
+
     if (!ok) {
-      return res.status(401).json({ error: "Invalid email or password" });
+      recordFailedLoginAttempt(rateKey);
+      return res.status(401).json({
+        error: "Incorrect password. Please try again.",
+      });
     }
+
+    clearFailedLoginAttempts(rateKey);
     const token = signToken(user.id, Boolean(rememberMe));
+    setSessionCookie(res, token, Boolean(rememberMe));
     return res.json({
       token,
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
+        status: user.status || "active",
+        role: isUserAdmin(user) ? "admin" : "student",
         semester: user.semester || "",
         institution: user.institution || "",
       },
@@ -192,16 +341,22 @@ router.post("/login", async (req, res) => {
   }
 });
 
+router.post("/logout", (_req, res) => {
+  clearSessionCookie(res);
+  res.json({ ok: true, message: "Logged out successfully" });
+});
+
 router.get("/me", requireAuth, async (req, res) => {
   try {
     if (mongoose.connection.readyState === 1) {
-      const user = await User.findById(req.userId).select({ email: 1, name: 1, semester: 1, institution: 1 });
+      const user = await User.findById(req.userId).select({ email: 1, name: 1, role: 1, semester: 1, institution: 1 });
       if (!user) return res.status(404).json({ error: "User not found" });
       return res.json({
         user: {
           id: user._id,
           email: user.email,
           name: user.name,
+          role: isUserAdmin(user) ? "admin" : "student",
           semester: user.semester || "",
           institution: user.institution || "",
         },
@@ -215,6 +370,7 @@ router.get("/me", requireAuth, async (req, res) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        role: isUserAdmin(user) ? "admin" : "student",
         semester: user.semester || "",
         institution: user.institution || "",
       },
@@ -242,6 +398,7 @@ router.put("/profile", requireAuth, async (req, res) => {
           id: user._id,
           email: user.email,
           name: user.name || "",
+          role: isUserAdmin(user) ? "admin" : "student",
           semester: user.semester || "",
           institution: user.institution || "",
         },
@@ -256,6 +413,7 @@ router.put("/profile", requireAuth, async (req, res) => {
         id: user.id,
         email: user.email,
         name: user.name || "",
+        role: isUserAdmin(user) ? "admin" : "student",
         semester: user.semester || "",
         institution: user.institution || "",
       },

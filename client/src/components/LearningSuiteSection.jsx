@@ -382,7 +382,7 @@ export default function LearningSuiteSection({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-indigo-700 font-bold text-xs uppercase tracking-wider">
-                  💬 Ask Learn Weave AI Tutor
+                  💬 Ask LearnView AI Tutor
                 </span>
                 <span className="text-[11px] text-slate-500">
                   Instant academic answers, formula derivations, and step-by-step problem solving

@@ -1,5 +1,20 @@
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import katex from "katex";
+import { preprocessNotesMarkdown } from "./mathMarkdown";
+
+function renderKatexHtml(expr, displayMode = false) {
+  try {
+    return katex.renderToString(String(expr || "").trim(), {
+      displayMode,
+      throwOnError: false,
+      strict: false,
+      output: "html",
+    });
+  } catch {
+    return `<code>${escapeHtml(expr)}</code>`;
+  }
+}
 
 export async function generateAcademicPdf({
   title = "Lecture Notes",
@@ -12,8 +27,9 @@ export async function generateAcademicPdf({
 }) {
   if (!content || !content.trim()) return;
 
-  // 1. Parse markdown lines into structured semantic blocks
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  // 1. Preprocess math delimiters & parse markdown lines into structured semantic blocks
+  const preprocessed = preprocessNotesMarkdown(content);
+  const lines = preprocessed.replace(/\r\n/g, "\n").split("\n");
   const rawBlocks = [];
   let i = 0;
 
@@ -23,6 +39,36 @@ export async function generateAcademicPdf({
 
     if (!line) {
       i++;
+      continue;
+    }
+
+    // Display Math block: $$ ... $$ (single-line or multi-line)
+    if (line.startsWith("$$")) {
+      if (line.length > 4 && line.endsWith("$$")) {
+        const expr = line.slice(2, -2).trim();
+        if (expr) rawBlocks.push({ type: "math_block", expr });
+        i++;
+        continue;
+      }
+      const mathLines = [];
+      const firstTail = line.slice(2).trim();
+      if (firstTail) mathLines.push(firstTail);
+      i++;
+      while (i < lines.length) {
+        const curTrim = lines[i].trim();
+        if (curTrim.endsWith("$$")) {
+          const endPart = curTrim.slice(0, -2).trim();
+          if (endPart) mathLines.push(endPart);
+          i++;
+          break;
+        }
+        mathLines.push(lines[i]);
+        i++;
+      }
+      const expr = mathLines.join("\n").trim();
+      if (expr) {
+        rawBlocks.push({ type: "math_block", expr });
+      }
       continue;
     }
 
@@ -151,6 +197,7 @@ export async function generateAcademicPdf({
       lines[i].trim() &&
       !lines[i].trim().startsWith("#") &&
       !lines[i].trim().startsWith("```") &&
+      !lines[i].trim().startsWith("$$") &&
       !lines[i].trim().startsWith("> ") &&
       !lines[i].trim().startsWith("|") &&
       !/^[\*\-]\s+/.test(lines[i].trim()) &&
@@ -204,6 +251,8 @@ export async function generateAcademicPdf({
         return `<div style="border-left:4px solid #6366F1;background:#EEF2FF;color:#3730A3;font-size:11px;font-style:italic;padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;line-height:1.6;">${formatInline(block.text)}</div>`;
       case "code":
         return `<div style="background:#0F172A;color:#E2E8F0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;line-height:1.55;padding:12px 16px;border-radius:8px;margin:12px 0;border:1px solid #334155;"><pre style="margin:0;white-space:pre-wrap;word-break:break-word;"><code>${escapeHtml(block.code)}</code></pre></div>`;
+      case "math_block":
+        return `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:10px 14px;margin:12px 0;text-align:center;color:#0F172A;overflow:hidden;">${renderKatexHtml(block.expr, true)}</div>`;
       case "image":
         return `<div style="margin:16px 0;text-align:center;"><img src="${block.src}" alt="${escapeHtml(block.alt)}" style="max-width:85%;max-height:300px;object-fit:contain;border-radius:8px;border:1px solid #CBD5E1;box-shadow:0 2px 4px rgba(0,0,0,0.05);" />${block.alt ? `<div style="font-size:9.5px;color:#64748B;font-style:italic;margin-top:5px;">Figure: ${escapeHtml(block.alt)}</div>` : ""}</div>`;
       case "table":
@@ -233,6 +282,8 @@ export async function generateAcademicPdf({
         return Math.ceil(b.text.length / 80) * 20 + 26;
       case "code":
         return b.code.split("\n").length * 16 + 32;
+      case "math_block":
+        return b.expr.split("\n").length * 24 + 44;
       case "image":
         return 260;
       case "table":
@@ -322,10 +373,16 @@ export async function generateAcademicPdf({
             <!-- Top University Banner Header -->
             <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #4F46E5;padding-bottom:12px;margin-bottom:18px;">
               <div style="display:flex;align-items:center;gap:10px;">
-                <div style="width:34px;height:34px;border-radius:10px;background:#4F46E5;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;">S</div>
+                <div style="width:34px;height:34px;border-radius:10px;background:#4F46E5;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M2.75 7.5C2.75 6.67157 3.42157 6 4.25 6H8.5C10.433 6 12 7.567 12 9.5V19.25C12 18.1454 11.1046 17.25 10 17.25H4.25C3.42157 17.25 2.75 16.5784 2.75 15.75V7.5Z" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M21.25 7.5C21.25 6.67157 20.5784 6 19.75 6H15.5C13.567 6 12 7.567 12 9.5V19.25C12 18.1454 12.8954 17.25 14 17.25H19.75C20.5784 17.25 21.25 16.5784 21.25 15.75V7.5Z" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M12 1.75L12.75 3.5L14.5 4.25L12.75 5L12 6.75L11.25 5L9.5 4.25L11.25 3.5L12 1.75Z" fill="#FFFFFF"/>
+                  </svg>
+                </div>
                 <div>
-                  <div style="font-size:16px;font-weight:900;color:#0F172A;letter-spacing:-0.02em;line-height:1.1;">StudySense AI</div>
-                  <div style="font-size:9px;font-weight:700;color:#6366F1;text-transform:uppercase;letter-spacing:0.08em;">Academic Learning Assistant</div>
+                  <div style="font-size:16px;font-weight:900;color:#0F172A;letter-spacing:-0.02em;line-height:1.1;">LearnView</div>
+                  <div style="font-size:9px;font-weight:700;color:#6366F1;text-transform:uppercase;letter-spacing:0.08em;">AI-Powered Learning Platform • Learn Smarter. Grow Faster.</div>
                 </div>
               </div>
               <div style="text-align:right;">
@@ -356,7 +413,7 @@ export async function generateAcademicPdf({
       } else {
         headerHtml = `
           <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #E2E8F0;padding-bottom:8px;margin-bottom:16px;font-size:9.5px;color:#64748B;">
-            <span style="font-weight:700;color:#4F46E5;">StudySense AI • ${escapeHtml(docType)}</span>
+            <span style="font-weight:700;color:#4F46E5;">LearnView • ${escapeHtml(docType)}</span>
             <span style="max-width:350px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(title)}</span>
           </div>
         `;
@@ -372,7 +429,7 @@ export async function generateAcademicPdf({
       // Running Footer on every page
       const footerHtml = `
         <div style="border-top:1px solid #E2E8F0;padding-top:8px;display:flex;align-items:center;justify-content:space-between;font-size:9px;color:#94A3B8;">
-          <span>StudySense AI  •  ${escapeHtml(docType)}</span>
+          <span>LearnView • Learn Smarter. Grow Faster. • ${escapeHtml(docType)}</span>
           <span>Page ${pIdx + 1} of ${totalPages}</span>
         </div>
       `;
@@ -396,6 +453,11 @@ export async function generateAcademicPdf({
             });
           })
         );
+      }
+
+      // Wait for fonts (including KaTeX math fonts) before capturing Canvas
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
       }
 
       // Render page element to crisp 2x Canvas
@@ -434,7 +496,27 @@ function escapeHtml(str) {
 
 function formatInline(str) {
   if (!str) return "";
-  let out = escapeHtml(str);
+
+  const codePlaceholders = [];
+  const mathPlaceholders = [];
+
+  // 1. Protect inline code `code` first so math inside backticks stays literal
+  let working = String(str).replace(/`([^`\n]+)`/g, (_, codeText) => {
+    const token = `\u0000CODE_${codePlaceholders.length}\u0000`;
+    codePlaceholders.push(
+      `<code style="background:#EEF2FF;color:#4338CA;font-family:ui-monospace,monospace;font-size:10px;padding:1px 4px;border-radius:4px;border:1px solid #C7D2FE;">${escapeHtml(codeText)}</code>`
+    );
+    return token;
+  });
+
+  // 2. Render inline math $...$ before HTML escaping or bold/italic regexes
+  working = working.replace(/(?<!\\)\$([^\n$]+?)(?<!\\)\$/g, (_, mathExpr) => {
+    const token = `\u0000MATH_${mathPlaceholders.length}\u0000`;
+    mathPlaceholders.push(`<span style="color:#0F172A;">${renderKatexHtml(mathExpr, false)}</span>`);
+    return token;
+  });
+
+  let out = escapeHtml(working);
 
   // Checkboxes [x] and [ ]
   out = out.replace(/\[x\]/gi, '<span style="color:#4F46E5;font-weight:bold;">☑</span> ');
@@ -458,11 +540,10 @@ function formatInline(str) {
     '<mark style="background:#FEF3C7;color:#92400E;padding:1px 4px;border-radius:4px;font-weight:600;">$1</mark>'
   );
 
-  // Inline code `code`
-  out = out.replace(
-    /`(.*?)`/g,
-    '<code style="background:#EEF2FF;color:#4338CA;font-family:ui-monospace,monospace;font-size:10px;padding:1px 4px;border-radius:4px;border:1px solid #C7D2FE;">$1</code>'
-  );
+  // Restore math and inline code spans, and unescape currency \$
+  out = out.replace(/\u0000MATH_(\d+)\u0000/g, (_, idx) => mathPlaceholders[Number(idx)] || "");
+  out = out.replace(/\u0000CODE_(\d+)\u0000/g, (_, idx) => codePlaceholders[Number(idx)] || "");
+  out = out.replace(/\\\$/g, "$");
 
   return out;
 }

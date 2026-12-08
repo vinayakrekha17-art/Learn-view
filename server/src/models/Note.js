@@ -23,6 +23,20 @@ const noteSchema = new mongoose.Schema(
     diagramData: { type: mongoose.Schema.Types.Mixed, default: null },
     tags: [{ type: String, trim: true }],
     bookmarked: { type: Boolean, default: false },
+    ragCoverage: { type: String, default: "" },
+    ragBackend: { type: String, default: "" },
+    ragNotice: { type: String, default: "" },
+    modelUsed: { type: String, default: "" },
+    sources: [{ type: String, trim: true }],
+    retrievedChunks: [
+      {
+        source: { type: String, default: "" },
+        chunkIndex: { type: Number, default: 0 },
+        page: { type: Number, default: null },
+        score: { type: Number, default: 0 },
+        excerpt: { type: String, default: "" },
+      },
+    ],
   },
   { timestamps: true }
 );

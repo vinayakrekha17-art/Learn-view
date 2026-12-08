@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Smart Notes Studio — RAG + Diagrams + Images</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar no-print">
+      <div class="brand">
+        <div class="brand-badge">RAG</div>
+        <div>
+          <h1>AI Smart Notes</h1>
+          <p class="muted">In-Depth Study Notes + Diagrams</p>
+        </div>
+      </div>
+
+      <section class="panel" id="system-status-panel">
+        <div class="panel-header">
+          <span>System Status</span>
+          <span id="status-pill" class="pill pill-neutral">Checking...</span>
+        </div>
+        <div id="status-details" class="status-details"></div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">Generate Study Notes</h2>
+
+        <label class="field">
+          <span>Subject</span>
+          <input id="subject-input" type="text" list="subject-options" placeholder="Select or type subject (e.g., DSA, DBMS, C Programming)" />
+          <datalist id="subject-options">
+            <option value="C Programming"></option>
+            <option value="Python Programming"></option>
+            <option value="Data Structures and Algorithms"></option>
+            <option value="Database Management Systems (DBMS)"></option>
+            <option value="Operating Systems"></option>
+            <option value="Computer Networks"></option>
+            <option value="Artificial Intelligence & Machine Learning"></option>
+            <option value="Engineering Mathematics"></option>
+            <option value="Digital Electronics"></option>
+            <option value="Software Engineering"></option>
+          </datalist>
+        </label>
+
+        <label class="field">
+          <span>Unit / Module (Optional)</span>
+          <input id="unit-input" type="text" list="unit-options" placeholder="e.g., Unit 1, Module 2, Chapter 3" />
+          <datalist id="unit-options">
+            <option value="Unit 1"></option>
+            <option value="Unit 2"></option>
+            <option value="Unit 3"></option>
+            <option value="Unit 4"></option>
+            <option value="Unit 5"></option>
+            <option value="Module 1"></option>
+            <option value="Module 2"></option>
+            <option value="Module 3"></option>
+          </datalist>
+        </label>
+
+        <label class="field">
+          <span>Topic / Subtopic</span>
+          <textarea id="topic-input" rows="2" placeholder="Enter exact topic (e.g., Binary Search, SQL Joins, Eigenvalues)"></textarea>
+        </label>
+
+        <label class="field">
+          <span>Learning Level</span>
+          <select id="level-select">
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Notes Depth</span>
+          <select id="depth-select">
+            <option value="comprehensive">Comprehensive (Full In-Depth)</option>
+            <option value="standard">Standard (Concise Complete)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Text Model</span>
+          <select id="model-select">
+            <option value="">Auto (Default + Fallbacks)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+            <option value="gemini-4-neon">gemini-4-neon</option>
+            <option value="gemini-4-carbon">gemini-4-carbon</option>
+          </select>
+        </label>
+
+        <div class="toggles">
+          <label class="toggle-row">
+            <input id="include-diagrams" type="checkbox" checked />
+            <span>Relevant Mermaid Diagrams</span>
+          </label>
+          <label class="toggle-row">
+            <input id="include-images" type="checkbox" checked />
+            <span>Conceptual Illustrations</span>
+          </label>
+          <label class="toggle-row" title="Only use facts from docs/ files and report gaps explicitly">
+            <input id="strict-rag" type="checkbox" />
+            <span>Strict RAG Mode (docs/ only)</span>
+          </label>
+        </div>
+
+        <button id="generate-btn" class="btn btn-primary btn-full">
+          Generate Complete Notes
+        </button>
+
+        <div id="progress-box" class="progress-box hidden">
+          <div class="spinner"></div>
+          <span id="progress-text">Starting generation...</span>
+        </div>
+
+        <p id="form-error" class="error-banner hidden" role="alert"></p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <span>Knowledge Base (docs/)</span>
+          <label class="btn btn-xs btn-secondary upload-label">
+            + Upload .md/.txt
+            <input id="doc-upload-input" type="file" accept=".md,.txt" hidden />
+          </label>
+        </div>
+        <ul id="docs-list" class="compact-list"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <span>Saved Notes</span>
+          <button id="refresh-notes-btn" class="btn btn-xs btn-ghost" title="Refresh list">↻</button>
+        </div>
+        <ul id="saved-notes-list" class="saved-notes-list"></ul>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <header class="toolbar no-print">
+        <div class="toolbar-left">
+          <span id="current-note-meta" class="muted">No document loaded</span>
+        </div>
+        <div class="toolbar-actions">
+          <button id="theme-toggle-btn" class="btn btn-secondary">Dark Theme</button>
+          <button id="collapse-all-btn" class="btn btn-secondary" disabled>Collapse All</button>
+          <button id="copy-notes-btn" class="btn btn-secondary" disabled>Copy Notes</button>
+          <button id="edit-toggle-btn" class="btn btn-secondary" disabled>Edit Notes</button>
+          <button id="save-edits-btn" class="btn btn-primary hidden">Save Changes</button>
+          <button id="export-html-btn" class="btn btn-secondary" disabled>Export HTML</button>
+          <button id="export-pdf-btn" class="btn btn-primary" disabled>Download PDF</button>
+        </div>
+      </header>
+
+      <div id="empty-state" class="empty-state">
+        <div class="empty-card">
+          <h2>Complete Academic Student Notes System</h2>
+          <p>
+            Select your Subject, optional Unit, Topic, and Learning Level. Your local RAG index retrieves
+            verified study material, and Gemini generates student-friendly explanations, highlighted definitions,
+            inline simple + practical + technical examples, Mermaid diagrams, exam points, quick revision,
+            and 15 practice questions with separate answers.
+          </p>
+          <div class="sample-topics">
+            <span class="muted">Try quick topics:</span>
+            <button class="chip" data-subject="C Programming" data-unit="Module 2" data-topic="Operators, Type Conversion and Type Casting in C">Operators in C (in docs/)</button>
+            <button class="chip" data-subject="Data Structures and Algorithms" data-unit="Unit 2" data-topic="Binary Search">Binary Search</button>
+            <button class="chip" data-subject="Database Management Systems (DBMS)" data-unit="Unit 3" data-topic="SQL Joins and Subqueries">SQL Joins</button>
+            <button class="chip" data-subject="Engineering Mathematics" data-unit="Unit 1" data-topic="Eigenvalues and Eigenvectors">Eigenvalues &amp; Eigenvectors</button>
+            <button class="chip" data-subject="Digital Electronics" data-unit="Unit 2" data-topic="JK Flip-Flop and Sequential Circuits">JK Flip-Flop</button>
+          </div>
+        </div>
+      </div>
+
+      <article id="notes-document" class="notes-document hidden"></article>
+    </main>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

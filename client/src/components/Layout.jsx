@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useSubscription } from "../context/SubscriptionContext";
 import { useTheme } from "../context/ThemeContext";
 import {
   LayoutDashboard,
@@ -27,7 +28,9 @@ import {
   Moon,
   Play,
   Sparkles,
+  Crown,
 } from "lucide-react";
+import LearnViewLogo from "./LearnViewLogo";
 
 const DASHBOARD_ITEM = {
   to: "/dashboard",
@@ -69,6 +72,7 @@ const NAV_GROUPS = [
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { subscription } = useSubscription();
   const { theme, toggle } = useTheme();
   const location = useLocation();
 
@@ -134,6 +138,8 @@ export default function Layout() {
       ? "Dashboard"
       : location.pathname === "/settings"
       ? "Settings"
+      : location.pathname === "/billing" || location.pathname === "/subscription"
+      ? "Subscription & Billing"
       : location.pathname === "/notes"
       ? "Learning Resources"
       : location.pathname === "/videos"
@@ -141,6 +147,10 @@ export default function Layout() {
       : location.pathname === "/recommendations"
       ? "My Actions"
       : "Dashboard");
+
+  useEffect(() => {
+    document.title = pageTitle ? `${pageTitle} | LearnView` : "LearnView — Learn Smarter. Grow Faster.";
+  }, [pageTitle]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] text-[#172033] dark:text-[#F8FAFC] flex flex-col md:flex-row transition-colors duration-200">
@@ -165,21 +175,13 @@ export default function Layout() {
           <NavLink
             to="/dashboard"
             className="flex items-center gap-3 overflow-hidden text-[#172033] dark:text-white group"
-            title="StudySense AI - Dashboard"
+            title="LearnView - Dashboard"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#243B80] dark:bg-[#6366F1] flex items-center justify-center text-white font-black text-lg shadow-sm shrink-0 group-hover:scale-105 transition">
-              S
-            </div>
-            {!collapsed && (
-              <div className="flex flex-col">
-                <span className="font-extrabold text-base tracking-tight leading-tight">
-                  StudySense AI
-                </span>
-                <span className="text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8] tracking-wider uppercase">
-                  Learning Assistant
-                </span>
-              </div>
-            )}
+            <LearnViewLogo
+              size="sm"
+              collapsed={collapsed}
+              tagline="AI Learning Platform"
+            />
           </NavLink>
 
           {/* Close for mobile */}
@@ -334,6 +336,27 @@ export default function Layout() {
 
         {/* Bottom Navigation & User Profile */}
         <div className="p-3 border-t border-[#E2E8F0] dark:border-[#334155] space-y-1">
+          {/* Subscription & Billing */}
+          <NavLink
+            to="/billing"
+            title={collapsed ? "Subscription & Billing" : undefined}
+            className={`group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+              location.pathname === "/billing" || location.pathname === "/subscription"
+                ? "bg-[#6366F1]/10 text-[#6366F1] dark:bg-[#6366F1]/20 dark:text-[#818CF8]"
+                : "text-[#64748B] dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#172033] dark:hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Crown className="w-4 h-4 shrink-0 text-amber-500" />
+              {!collapsed && <span className="truncate">Billing & Plan</span>}
+            </div>
+            {!collapsed && (
+              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
+                {subscription?.planId || "free"}
+              </span>
+            )}
+          </NavLink>
+
           {/* Settings */}
           <NavLink
             to="/settings"
@@ -390,7 +413,7 @@ export default function Layout() {
                     {user?.name || "Student"}
                   </span>
                   <span className="text-[10px] text-slate-400 truncate">
-                    {user?.email || "student@studysense.ai"}
+                    {user?.email || "student@learnview.ai"}
                   </span>
                 </div>
               )}
@@ -429,7 +452,7 @@ export default function Layout() {
                 to="/dashboard"
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-medium hidden sm:inline transition"
               >
-                StudySense AI
+                LearnView
               </NavLink>
               <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">
                 /
@@ -490,7 +513,7 @@ export default function Layout() {
               <div className="flex items-center gap-2">
                 <HelpCircle className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  StudySense Help & Quick Guide
+                  LearnView Help & Quick Guide
                 </h3>
               </div>
               <button
@@ -535,7 +558,7 @@ export default function Layout() {
                   ⚡ 5-Priority Study Recommendations
                 </span>
                 <p>
-                  StudySense provides explainable guidance: urgent tasks, weak-topic remediation, time-fitted micro-sessions, and before-and-after score comparisons.
+                  LearnView provides explainable guidance: urgent tasks, weak-topic remediation, time-fitted micro-sessions, and before-and-after score comparisons.
                 </p>
               </div>
             </div>

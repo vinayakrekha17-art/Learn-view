@@ -21,7 +21,9 @@ import subjectsRoutes from "./routes/subjects.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import reportRoutes from "./routes/reports.js";
 import ragRoutes from "./routes/rag.js";
+import ragStudioRoutes from "./routes/ragStudio.js";
 import advancedRoutes from "./routes/advanced.js";
+import subscriptionRoutes from "./routes/subscriptions.js";
 
 // Core seeding script
 import { seedStudySenseCoreData } from "./lib/seedStudySenseData.js";
@@ -40,7 +42,14 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: "25mb" }));
+app.use(
+  express.json({
+    limit: "25mb",
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 
 // Health check endpoint
@@ -71,7 +80,10 @@ app.use("/api/subjects", subjectsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/rag", ragRoutes);
+app.use("/api/rag-studio", ragStudioRoutes);
 app.use("/api/advanced", advancedRoutes);
+app.use("/api/subscriptions", subscriptionRoutes);
+app.use("/api/v1/subscriptions", subscriptionRoutes);
 
 async function main() {
   const mongoUri = process.env.MONGODB_URI?.trim();

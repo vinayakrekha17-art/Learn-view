@@ -125,6 +125,65 @@
       "passwordHash": "$2a$10$ij7rsDiieYNeMbiWUyx1nu/OujLhaTYtvvxBNWfync3RHPQ2K80A6",
       "name": "Test Student",
       "createdAt": "2026-11-22T09:05:59.430Z"
+    },
+    {
+      "id": "usr_1796216982737_cu4i",
+      "email": "student_1796216982628@studysense.ai",
+      "passwordHash": "$2a$10$frDD46.bu.dJupwkF9YtUuG3VFqd1wKJ7nDV3gXnEU51sdKiTf/wa",
+      "name": "Test Student",
+      "semester": "",
+      "institution": "",
+      "createdAt": "2026-12-02T13:09:42.737Z"
+    },
+    {
+      "id": "usr_1796228578242_touc",
+      "email": "student_1796228578080@studysense.ai",
+      "passwordHash": "$2a$10$0Vf5.bH3pHUKg2hDIjWAO.aDGWIP8v9VZmFVcZ7gtQn.enfBFfFJK",
+      "name": "Test Student",
+      "status": "active",
+      "semester": "",
+      "institution": "",
+      "createdAt": "2026-12-02T16:22:58.242Z"
+    },
+    {
+      "id": "usr_1796229040363_c8vq",
+      "email": "student_1796229040255@studysense.ai",
+      "passwordHash": "$2a$10$plq9TzwT1drqvcTXtDBcsO..7vczDpK/uuASkFpkGpmdj2PMfpF6S",
+      "name": "Test Student",
+      "status": "active",
+      "semester": "",
+      "institution": "",
+      "createdAt": "2026-12-02T16:30:40.363Z"
+    },
+    {
+      "id": "usr_1796665944499_z725",
+      "email": "student_1796665944326@studysense.ai",
+      "passwordHash": "$2a$10$XEWEQvw7GNIbKLj0gct9auoQgdOdOysVToy7M14fkekDm7yyWF26u",
+      "name": "Test Student",
+      "status": "active",
+      "semester": "",
+      "institution": "",
+      "createdAt": "2026-12-07T17:52:24.499Z"
+    },
+    {
+      "id": "usr_1796667510091_42ef",
+      "email": "student_1796667509959@studysense.ai",
+      "passwordHash": "$2a$10$Xg5hYACJW0rQ4dNEKQuqy.2zqHd1jsXhRQC4Jahoi.6LjjgBAq66W",
+      "name": "Test Student",
+      "status": "active",
+      "semester": "",
+      "institution": "",
+      "createdAt": "2026-12-07T18:18:30.091Z"
+    },
+    {
+      "id": "usr_1796667831575_1lho",
+      "email": "student_1796667831175@studysense.ai",
+      "passwordHash": "$2a$10$2q/hmPwcBJ/PWeicPo1OXOOz3TNGjPTY.bprgsC0/RoFk5LO0afI2",
+      "name": "Test Student",
+      "status": "active",
+      "semester": "",
+      "institution": "",
+      "createdAt": "2026-12-07T18:23:51.575Z"
     }
   ],
   "subjects": [
@@ -172,6 +231,48 @@
     }
   ],
   "sessions": [
+    {
+      "id": "sess_1796667832096_msph",
+      "userId": "usr_1796667831575_1lho",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-12-07T18:23:52.063Z"
+    },
+    {
+      "id": "sess_1796667510265_1gnv",
+      "userId": "usr_1796667510091_42ef",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-12-07T18:18:30.249Z"
+    },
+    {
+      "id": "sess_1796665944711_0ni6",
+      "userId": "usr_1796665944499_z725",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-12-07T17:52:24.689Z"
+    },
+    {
+      "id": "sess_1796229040542_vc3v",
+      "userId": "usr_1796229040363_c8vq",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-12-02T16:30:40.524Z"
+    },
+    {
+      "id": "sess_1796228578400_lyyv",
+      "userId": "usr_1796228578242_touc",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-12-02T16:22:58.384Z"
+    },
+    {
+      "id": "sess_1796216982901_mwsv",
+      "userId": "usr_1796216982737_cu4i",
+      "subject": "Data Structures",
+      "duration": 1800,
+      "date": "2026-12-02T13:09:42.884Z"
+    },
     {
       "id": "sess_1795338359783_3nta",
       "userId": "usr_1795338359430_7xcb",
@@ -347,6 +448,1416 @@
   ],
   "notes": [],
   "quizAttempts": [
+    {
+      "id": "quiz_1796667854758_89p6",
+      "userId": "usr_1796667831575_1lho",
+      "topic": "Java",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 3,
+      "correct": 1,
+      "incorrect": 0,
+      "unanswered": 2,
+      "score": 1,
+      "accuracy": 33.3,
+      "scorePercent": 33.3,
+      "isWeak": true,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "questionId": "q_0",
+          "question": "Which of the following modifiers cannot be used with a top-level Java class?",
+          "questionType": "single",
+          "options": [
+            "public",
+            "private",
+            "abstract",
+            "final"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "public",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "public",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The correct answer is \"public\"."
+        },
+        {
+          "questionId": "q_1",
+          "question": "What is the primary difference between the '==' operator and the 'equals()' method when applied to objects in Java?",
+          "questionType": "single",
+          "options": [
+            "'==' compares object references (memory addresses), while 'equals()' is intended to compare object contents or logical values.",
+            "'==' compares object contents, while 'equals()' compares memory addresses.",
+            "Both '==' and 'equals()' compare object memory addresses by default, but 'equals()' can never be overridden.",
+            "'==' can only be used with primitive types, whereas 'equals()' is used exclusively for wrapper classes."
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "'==' compares object references (memory addresses), while 'equals()' is intended to compare object contents or logical values.",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"'==' compares object references (memory addresses), while 'equals()' is intended to compare object contents or logical values.\"."
+        },
+        {
+          "questionId": "q_2",
+          "question": "Which of the following interfaces is part of the Java Collections Framework and does not allow duplicate elements while maintaining some sorting order?",
+          "questionType": "single",
+          "options": [
+            "List",
+            "Queue",
+            "SortedSet",
+            "Map"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "List",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"List\"."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-07T18:24:14.758Z",
+      "updatedAt": "2026-12-07T18:24:14.758Z"
+    },
+    {
+      "id": "quiz_1796665984213_3zwo",
+      "userId": "usr_1796665944499_z725",
+      "topic": "Java",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 3,
+      "correct": 1,
+      "incorrect": 0,
+      "unanswered": 2,
+      "score": 1,
+      "accuracy": 33.3,
+      "scorePercent": 33.3,
+      "isWeak": true,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "questionId": "q_0",
+          "question": "Which of the following method signatures is required when implementing the run() method for a thread created using the Runnable interface in Java?",
+          "questionType": "single",
+          "options": [
+            "public void run()",
+            "public static void run()",
+            "public void run(int priority)",
+            "public int run()"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "public void run()",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "public void run()",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The correct answer is \"public void run()\"."
+        },
+        {
+          "questionId": "q_1",
+          "question": "What is the primary difference between the HashMap and Hashtable collections in Java?",
+          "questionType": "single",
+          "options": [
+            "HashMap allows null keys and values, whereas Hashtable does not allow any null keys or values.",
+            "Hashtable is unsynchronized and faster than HashMap.",
+            "HashMap is synchronized for thread safety by default, while Hashtable is not.",
+            "Hashtable maintains insertion order, whereas HashMap is completely randomized."
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "HashMap allows null keys and values, whereas Hashtable does not allow any null keys or values.",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"HashMap allows null keys and values, whereas Hashtable does not allow any null keys or values.\"."
+        },
+        {
+          "questionId": "q_2",
+          "question": "In Java 8 and later, which functional interface represents an operation that accepts a single input argument and returns no result?",
+          "questionType": "single",
+          "options": [
+            "Function<T, R>",
+            "Predicate<T>",
+            "Consumer<T>",
+            "Supplier<T>"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "Function<T, R>",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"Function<T, R>\"."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-07T17:53:04.213Z",
+      "updatedAt": "2026-12-07T17:53:04.213Z"
+    },
+    {
+      "id": "quiz_1796229092327_y4c4",
+      "userId": "usr_1796229040363_c8vq",
+      "topic": "Java",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 3,
+      "correct": 1,
+      "incorrect": 0,
+      "unanswered": 2,
+      "score": 1,
+      "accuracy": 33.3,
+      "scorePercent": 33.3,
+      "isWeak": true,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "questionId": "q_0",
+          "question": "Which of the following method signatures is required when implementing the run() method for a class that implements the Runnable interface in Java?",
+          "questionType": "single",
+          "options": [
+            "public void run()",
+            "public static void run()",
+            "public int run()",
+            "public void run(String[] args)"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "public void run()",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "public void run()",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The correct answer is \"public void run()\"."
+        },
+        {
+          "questionId": "q_1",
+          "question": "What is the primary difference between an abstract class and an interface in Java?",
+          "questionType": "single",
+          "options": [
+            "Abstract classes cannot contain instance variables, whereas interfaces can.",
+            "A class can extend multiple abstract classes, but implement only one interface.",
+            "An abstract class can have constructors and state, while traditional interfaces prior to Java 8 could only contain abstract methods and constants.",
+            "Interfaces are compiled into bytecode, but abstract classes are not."
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "Abstract classes cannot contain instance variables, whereas interfaces can.",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"Abstract classes cannot contain instance variables, whereas interfaces can.\"."
+        },
+        {
+          "questionId": "q_2",
+          "question": "What happens when an exception is thrown inside a try block, caught in a catch block, and there is a finally block present in Java?",
+          "questionType": "single",
+          "options": [
+            "The finally block is skipped if an exception occurs.",
+            "The finally block executes after the catch block completes, regardless of whether an exception was caught or not.",
+            "The finally block executes only if the catch block fails to handle the exception.",
+            "The finally block executes before the catch block."
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "The finally block is skipped if an exception occurs.",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"The finally block is skipped if an exception occurs.\"."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T16:31:32.327Z",
+      "updatedAt": "2026-12-02T16:31:32.327Z"
+    },
+    {
+      "id": "quiz_1796226824029_6v9i",
+      "userId": "test_user_strict_quiz",
+      "topic": "Computer Networks TCP/IP",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 5,
+      "correct": 4,
+      "incorrect": 1,
+      "unanswered": 0,
+      "score": 4,
+      "accuracy": 80,
+      "scorePercent": 80,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 0,
+      "answers": [
+        {
+          "questionId": "q_gen_1796226824028_0",
+          "question": "Which of the following fields in the TCP header is primarily responsible for ensuring reliable, in-order delivery of data by acknowledging the bytes received?",
+          "questionType": "single",
+          "options": [
+            "Sequence Number",
+            "Acknowledgement Number",
+            "Window Size",
+            "Checksum"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "Acknowledgement Number",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "Acknowledgement Number",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The Acknowledgement Number contains the value of the next sequence number that the receiver expects to receive, which is the primary mechanism for acknowledging successfully received bytes and ensuring reliable delivery."
+        },
+        {
+          "questionId": "q_gen_1796226824028_1",
+          "question": "During the TCP connection establishment, what is the exact sequence of packets exchanged in the standard three-way handshake?",
+          "questionType": "single",
+          "options": [
+            "SYN, SYN-ACK, ACK",
+            "ACK, SYN, SYN-ACK",
+            "SYN, FIN, ACK",
+            "SYN-ACK, SYN, ACK"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "SYN, SYN-ACK, ACK",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "SYN, SYN-ACK, ACK",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The standard TCP three-way handshake begins with the client sending a SYN packet, the server responding with a SYN-ACK packet, and the client concluding the handshake by sending an ACK packet."
+        },
+        {
+          "questionId": "q_gen_1796226824028_2",
+          "question": "What is the primary function of the TCP Window Size field in the TCP header?",
+          "questionType": "single",
+          "options": [
+            "Defining the maximum segment size (MSS)",
+            "Determining the time-to-live (TTL) of the packet",
+            "Implementing flow control by indicating the number of bytes the receiver is willing to accept",
+            "Managing congestion control via slow start thresholds"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "Implementing flow control by indicating the number of bytes the receiver is willing to accept",
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": 2,
+          "selectedAnswer": "Implementing flow control by indicating the number of bytes the receiver is willing to accept",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The Window Size field is used for flow control, allowing the receiving host to inform the sender how many bytes it can buffer, thereby preventing a fast sender from overwhelming a slow receiver."
+        },
+        {
+          "questionId": "q_gen_1796226824028_3",
+          "question": "Which protocol operates at the Transport layer of the TCP/IP model and provides connectionless, best-effort datagram service without error recovery?",
+          "questionType": "single",
+          "options": [
+            "TCP",
+            "UDP",
+            "IP",
+            "ICMP"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "UDP",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "UDP",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "UDP (User Datagram Protocol) is a core transport-layer protocol in the TCP/IP suite that provides a connectionless and unreliable (best-effort) service without handshakes, flow control, or error recovery."
+        },
+        {
+          "questionId": "q_gen_1796226824028_4",
+          "question": "What is the main purpose of the TIME_WAIT state in the TCP connection termination process?",
+          "questionType": "single",
+          "options": [
+            "To allow retransmission of lost connection requests",
+            "To ensure that the remote TCP has received the acknowledgment of its connection termination request and to let duplicate packets expire in the network",
+            "To maintain keep-alive signals for idle connections",
+            "To synchronize sequence numbers before reopening the port"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "To ensure that the remote TCP has received the acknowledgment of its connection termination request and to let duplicate packets expire in the network",
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": 2,
+          "selectedAnswer": "To maintain keep-alive signals for idle connections",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "The TIME_WAIT state lasts for twice the maximum segment lifetime (2MSL) to ensure the final ACK is received by the remote host and to allow any delayed or duplicate packets from the connection to safely expire."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T15:53:44.029Z",
+      "updatedAt": "2026-12-02T15:53:44.029Z"
+    },
+    {
+      "id": "quiz_1796226799818_f3mf",
+      "userId": "test_user_strict_quiz",
+      "topic": "Operating System Deadlocks",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 5,
+      "correct": 3,
+      "incorrect": 2,
+      "unanswered": 0,
+      "score": 3,
+      "accuracy": 60,
+      "scorePercent": 60,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 0,
+      "answers": [
+        {
+          "questionId": "q_gen_1796226799816_0",
+          "question": "Which of the following conditions must hold simultaneously for a deadlock to occur in an operating system?",
+          "questionType": "single",
+          "options": [
+            "Mutual exclusion, hold and wait, no preemption, and circular wait",
+            "Mutual exclusion, race condition, preemption, and linear wait",
+            "Sharing, no hold and wait, preemption, and circular wait",
+            "Mutual exclusion, no hold and wait, preemption, and direct communication"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "Mutual exclusion, hold and wait, no preemption, and circular wait",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "Mutual exclusion, hold and wait, no preemption, and circular wait",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Coffman's conditions state that deadlock can arise if and only if all four conditions—mutual exclusion, hold and wait, no preemption, and circular wait—hold simultaneously."
+        },
+        {
+          "questionId": "q_gen_1796226799816_1",
+          "question": "In the context of resource-allocation graphs, what does a cycle indicate if all resources have a single instance?",
+          "questionType": "multi",
+          "options": [
+            "A deadlock is possible but not guaranteed.",
+            "A deadlock definitely exists.",
+            "There is no possibility of a deadlock.",
+            "The system is in a safe state."
+          ],
+          "correctIndices": [
+            1,
+            0
+          ],
+          "correctIndex": 1,
+          "correctAnswer": [
+            "A deadlock definitely exists.",
+            "A deadlock is possible but not guaranteed."
+          ],
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": [
+            1
+          ],
+          "selectedAnswer": "A deadlock definitely exists.",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "If a resource-allocation graph contains a cycle and all resource types have a single instance, then a deadlock exists. If there are multiple instances, a cycle implies a deadlock might exist."
+        },
+        {
+          "questionId": "q_gen_1796226799816_2",
+          "question": "What is the primary difference between deadlock avoidance and deadlock prevention?",
+          "questionType": "single",
+          "options": [
+            "Prevention ensures at least one Coffman condition cannot hold, while avoidance uses prior knowledge of maximum resource needs to ensure the system never enters an unsafe state.",
+            "Prevention allows deadlocks to occur and recovers from them, while avoidance stops processes from running.",
+            "Avoidance is implemented in hardware, whereas prevention is purely a software mechanism.",
+            "Prevention requires real-time monitoring of resource requests, while avoidance is a static compile-time check."
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "Prevention ensures at least one Coffman condition cannot hold, while avoidance uses prior knowledge of maximum resource needs to ensure the system never enters an unsafe state.",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "Prevention ensures at least one Coffman condition cannot hold, while avoidance uses prior knowledge of maximum resource needs to ensure the system never enters an unsafe state.",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Deadlock prevention restricts how requests can be made to ensure at least one necessary condition cannot occur, whereas deadlock avoidance dynamically examines resource allocation state using prior knowledge of claims to avoid unsafe states."
+        },
+        {
+          "questionId": "q_gen_1796226799816_3",
+          "question": "Which algorithm is commonly used by an operating system to detect deadlocks in systems with multiple instances of each resource type?",
+          "questionType": "single",
+          "options": [
+            "Banker's Algorithm",
+            "Safety Algorithm",
+            "Resource-Allocation Graph Algorithm",
+            "Detection Algorithm using available, allocation, and request matrices"
+          ],
+          "correctIndices": [
+            3
+          ],
+          "correctIndex": 3,
+          "correctAnswer": "Detection Algorithm using available, allocation, and request matrices",
+          "selectedIndices": [
+            3
+          ],
+          "selectedIndex": 3,
+          "selectedAnswer": "Detection Algorithm using available, allocation, and request matrices",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "For systems with multiple resource instances, a detection algorithm resembling the Banker's algorithm (utilizing available, allocation, and request matrices) is used to examine whether the system is in a deadlocked state."
+        },
+        {
+          "questionId": "q_gen_1796226799816_4",
+          "question": "What defines an 'unsafe state' in the context of the Banker's algorithm for deadlock avoidance?",
+          "questionType": "multi",
+          "options": [
+            "A state where the total available resources are zero.",
+            "A state from which the operating system cannot prevent processes from eventually reaching a deadlock if they all request their maximum declared resources.",
+            "A state where at least one process is currently deadlocked.",
+            "A state where the CPU utilization drops below 50%."
+          ],
+          "correctIndices": [
+            1,
+            0
+          ],
+          "correctIndex": 1,
+          "correctAnswer": [
+            "A state from which the operating system cannot prevent processes from eventually reaching a deadlock if they all request their maximum declared resources.",
+            "A state where the total available resources are zero."
+          ],
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": [
+            2
+          ],
+          "selectedAnswer": "A state where at least one process is currently deadlocked.",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "An unsafe state is not necessarily a deadlocked state, but it is a state from which the system cannot guarantee that all processes can complete their execution without encountering a deadlock if maximum demands are requested."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T15:53:19.818Z",
+      "updatedAt": "2026-12-02T15:53:19.818Z"
+    },
+    {
+      "id": "quiz_1796226776852_4bps",
+      "userId": "test_user_strict_quiz",
+      "topic": "Python Functions",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 5,
+      "correct": 4,
+      "incorrect": 1,
+      "unanswered": 0,
+      "score": 4,
+      "accuracy": 80,
+      "scorePercent": 80,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 0,
+      "answers": [
+        {
+          "questionId": "q_gen_1796226776852_0",
+          "question": "What is the output of the following code snippet?\n\ndef update_list(my_list):\n    my_list.append(4)\n\nxs = [1, 2, 3]\nupdate_list(xs)\nprint(len(xs))",
+          "questionType": "single",
+          "options": [
+            "3",
+            "4",
+            "TypeError",
+            "None"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "4",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "4",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Lists in Python are passed by assignment (often referred to as pass-by-object-reference). Since lists are mutable, modifying the list inside the function using append() affects the original list object outside the function, changing its length from 3 to 4."
+        },
+        {
+          "questionId": "q_gen_1796226776852_1",
+          "question": "Which of the following function definitions is valid if we want to accept an arbitrary number of keyword arguments in Python?",
+          "questionType": "single",
+          "options": [
+            "def my_func(*args):",
+            "def my_func(**kwargs):",
+            "def my_func(args[]):",
+            "def my_func(dict kwargs):"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "def my_func(**kwargs):",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "def my_func(**kwargs):",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "In Python, using a double asterisk (**kwargs) before a parameter name allows a function to accept a variable number of keyword arguments, which are then packed into a dictionary."
+        },
+        {
+          "questionId": "q_gen_1796226776852_2",
+          "question": "What happens when you define a default argument value using a mutable object like a list, such as 'def add_item(item, target_list=[]):'?",
+          "questionType": "single",
+          "options": [
+            "A new list is created every time the function is called without the second argument.",
+            "The default list is evaluated only once when the function is defined, retaining modifications across subsequent calls.",
+            "Python raises a SyntaxError at compile time.",
+            "The function throws a RuntimeError if the list is modified."
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "The default list is evaluated only once when the function is defined, retaining modifications across subsequent calls.",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "The default list is evaluated only once when the function is defined, retaining modifications across subsequent calls.",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Default argument values in Python are evaluated once when the function is defined, not each time it is called. Using a mutable object like a list means any changes made to it inside the function persist across multiple calls."
+        },
+        {
+          "questionId": "q_gen_1796226776852_3",
+          "question": "Consider the following lambda expression: 'f = lambda x, y: x + y'. What does this code construct?",
+          "questionType": "single",
+          "options": [
+            "A named function with internal scope",
+            "An anonymous function object that adds two arguments",
+            "A generator expression yielding x and y",
+            "A syntax error because lambda requires a return statement"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "An anonymous function object that adds two arguments",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "An anonymous function object that adds two arguments",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Lambda expressions in Python create anonymous (nameless) functions. The expression evaluates and returns the result of 'x + y' automatically without needing an explicit 'return' keyword."
+        },
+        {
+          "questionId": "q_gen_1796226776852_4",
+          "question": "How can you enforce that specific parameters in a Python function must be passed strictly as keyword-only arguments?",
+          "questionType": "single",
+          "options": [
+            "By placing them before the *args parameter",
+            "By placing a bare asterisk (*) in the parameter list before those parameters",
+            "By using the 'keyword' decorator",
+            "By wrapping the parameters in curly braces {}"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "By placing a bare asterisk (*) in the parameter list before those parameters",
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": 2,
+          "selectedAnswer": "By using the 'keyword' decorator",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "Placing a bare asterisk (*) in the parameter list ensures that any parameters appearing after the asterisk must be specified using keyword syntax when the function is called."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T15:52:56.852Z",
+      "updatedAt": "2026-12-02T15:52:56.852Z"
+    },
+    {
+      "id": "quiz_1796226753420_mpg1",
+      "userId": "test_user_strict_quiz",
+      "topic": "Java Inheritance",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 5,
+      "correct": 4,
+      "incorrect": 1,
+      "unanswered": 0,
+      "score": 4,
+      "accuracy": 80,
+      "scorePercent": 80,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 0,
+      "answers": [
+        {
+          "questionId": "q_gen_1796226753418_0",
+          "question": "Which keyword is used in Java by a subclass to explicitly invoke a constructor of its superclass?",
+          "questionType": "single",
+          "options": [
+            "this",
+            "super",
+            "parent",
+            "base"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "super",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "super",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The 'super' keyword is used in Java to reference the immediate parent class, and 'super()' is specifically used to call the superclass's constructor from the subclass constructor."
+        },
+        {
+          "questionId": "q_gen_1796226753419_1",
+          "question": "What is the primary reason Java does not support multiple inheritance with classes?",
+          "questionType": "single",
+          "options": [
+            "To prevent memory leaks",
+            "To avoid the Diamond Problem regarding method ambiguity",
+            "To simplify the Java Virtual Machine (JVM) bytecode",
+            "To enforce encapsulation principles"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "To avoid the Diamond Problem regarding method ambiguity",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "To avoid the Diamond Problem regarding method ambiguity",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Java prohibits class-based multiple inheritance to avoid the Diamond Problem, where a class inheriting from two classes with the same method signature causes ambiguity about which method to execute."
+        },
+        {
+          "questionId": "q_gen_1796226753419_2",
+          "question": "If class B extends class A, and both contain a non-static method 'display()', what determines which version of 'display()' is executed when invoked through a reference of type A pointing to an object of type B?",
+          "questionType": "single",
+          "options": [
+            "The compile-time type of the reference (Class A)",
+            "The run-time type of the object (Class B)",
+            "The access modifier of the method",
+            "The order in which the classes were loaded"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "The run-time type of the object (Class B)",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "The run-time type of the object (Class B)",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Due to dynamic method dispatch (runtime polymorphism), overridden instance methods are resolved based on the actual object type at runtime, not the reference type."
+        },
+        {
+          "questionId": "q_gen_1796226753419_3",
+          "question": "Which of the following statements is true regarding inheritance and private members in Java?",
+          "questionType": "single",
+          "options": [
+            "Private members are inherited and directly accessible via subclass methods",
+            "Private members are inherited but accessible only if marked protected",
+            "Private members are not inherited by subclasses",
+            "Private members are inherited and can be accessed using the super keyword"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "Private members are not inherited by subclasses",
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": 2,
+          "selectedAnswer": "Private members are not inherited by subclasses",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Private members of a superclass are not inherited by its subclasses; they are restricted entirely to the class in which they are declared."
+        },
+        {
+          "questionId": "q_gen_1796226753419_4",
+          "question": "What happens if you try to inherit from a class that is declared with the 'final' keyword in Java?",
+          "questionType": "single",
+          "options": [
+            "A compile-time error occurs because final classes cannot be extended",
+            "A runtime exception is thrown when the subclass is instantiated",
+            "The compiler automatically removes the final modifier and proceeds",
+            "The subclass inherits all members as private by default"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "A compile-time error occurs because final classes cannot be extended",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "A runtime exception is thrown when the subclass is instantiated",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "In Java, declaring a class as 'final' prevents it from being subclassed, and attempting to do so will result in a compile-time error."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T15:52:33.420Z",
+      "updatedAt": "2026-12-02T15:52:33.420Z"
+    },
+    {
+      "id": "quiz_1796226730193_nkjn",
+      "userId": "test_user_strict_quiz",
+      "topic": "DBMS Normalization",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 5,
+      "correct": 4,
+      "incorrect": 1,
+      "unanswered": 0,
+      "score": 4,
+      "accuracy": 80,
+      "scorePercent": 80,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 0,
+      "answers": [
+        {
+          "questionId": "q_gen_1796226730192_0",
+          "question": "Which normal form deals specifically with removing repeating groups and ensuring atomic values in each column?",
+          "questionType": "single",
+          "options": [
+            "First Normal Form (1NF)",
+            "Second Normal Form (2NF)",
+            "Third Normal Form (3NF)",
+            "Boyce-Codd Normal Form (BCNF)"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "First Normal Form (1NF)",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "First Normal Form (1NF)",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "First Normal Form (1NF) requires that all columns contain atomic, indivisible values and that there are no repeating groups or arrays within a single row."
+        },
+        {
+          "questionId": "q_gen_1796226730192_1",
+          "question": "A relation is in Second Normal Form (2NF) if it is in 1NF and satisfies which of the following additional conditions?",
+          "questionType": "single",
+          "options": [
+            "It has no transitive dependencies.",
+            "All non-prime attributes are fully functionally dependent on the primary key.",
+            "Every determinant is a candidate key.",
+            "It has no multi-valued dependencies."
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "All non-prime attributes are fully functionally dependent on the primary key.",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "All non-prime attributes are fully functionally dependent on the primary key.",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "2NF requires that the relation is already in 1NF and that all non-prime attributes are fully functionally dependent on the primary key, meaning no partial dependencies on a composite key."
+        },
+        {
+          "questionId": "q_gen_1796226730192_2",
+          "question": "What is the primary objective of achieving Third Normal Form (3NF) in a database schema?",
+          "questionType": "single",
+          "options": [
+            "To eliminate repeating groups",
+            "To eliminate transitive dependencies of non-prime attributes on the primary key",
+            "To remove all multi-valued attributes",
+            "To ensure every determinant is a candidate key"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "To eliminate transitive dependencies of non-prime attributes on the primary key",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "To eliminate transitive dependencies of non-prime attributes on the primary key",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "3NF builds upon 2NF by requiring that there are no transitive dependencies, meaning non-prime attributes should not depend on other non-prime attributes."
+        },
+        {
+          "questionId": "q_gen_1796226730192_3",
+          "question": "When is a relation considered to be in Boyce-Codd Normal Form (BCNF)?",
+          "questionType": "single",
+          "options": [
+            "When it has no partial dependencies",
+            "When it is in 3NF and has no transitive dependencies",
+            "When every determinant in the relation is a candidate key",
+            "When all multi-valued dependencies are removed"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "When every determinant in the relation is a candidate key",
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": 2,
+          "selectedAnswer": "When every determinant in the relation is a candidate key",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "BCNF is a stricter version of 3NF. A relation is in BCNF if and only if, for every one of its non-trivial functional dependencies X -> Y, X is a super key."
+        },
+        {
+          "questionId": "q_gen_1796226730192_4",
+          "question": "Which type of dependency does Fourth Normal Form (4NF) specifically aim to remove from a relation?",
+          "questionType": "single",
+          "options": [
+            "Transitive dependency",
+            "Partial dependency",
+            "Multi-valued dependency",
+            "Functional dependency"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "Multi-valued dependency",
+          "selectedIndices": [
+            3
+          ],
+          "selectedIndex": 3,
+          "selectedAnswer": "Functional dependency",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "Fourth Normal Form (4NF) is designed to handle and eliminate multi-valued dependencies, which occur when a single table has independent 1-to-many relationships with multiple attributes."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T15:52:10.193Z",
+      "updatedAt": "2026-12-02T15:52:10.193Z"
+    },
+    {
+      "id": "quiz_1796226707298_66yx",
+      "userId": "test_user_strict_quiz",
+      "topic": "Neural Networks",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 5,
+      "correct": 4,
+      "incorrect": 1,
+      "unanswered": 0,
+      "score": 4,
+      "accuracy": 80,
+      "scorePercent": 80,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 0,
+      "answers": [
+        {
+          "questionId": "q_gen_1796226707295_0",
+          "question": "Which of the following activation functions suffers from the vanishing gradient problem due to its saturation at both positive and negative extremes?",
+          "questionType": "single",
+          "options": [
+            "ReLU",
+            "Leaky ReLU",
+            "Sigmoid",
+            "Softmax"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "Sigmoid",
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": 2,
+          "selectedAnswer": "Sigmoid",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The Sigmoid function squashes input values into a range between 0 and 1. For very high or very low inputs, the derivative approaches zero, causing gradients to vanish during backpropagation."
+        },
+        {
+          "questionId": "q_gen_1796226707295_1",
+          "question": "In the context of backpropagation, what is the primary role of the chain rule?",
+          "questionType": "single",
+          "options": [
+            "To initialize weights randomly before training",
+            "To compute the derivative of the loss function with respect to each weight",
+            "To normalize the input data across mini-batches",
+            "To determine the optimal number of hidden layers"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "To compute the derivative of the loss function with respect to each weight",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "To compute the derivative of the loss function with respect to each weight",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The chain rule of calculus allows the backpropagation algorithm to compute gradients of the loss function with respect to weights in earlier layers by multiplying local gradients backward through the network."
+        },
+        {
+          "questionId": "q_gen_1796226707295_2",
+          "question": "What is the primary purpose of introducing dropout regularization during the training of a neural network?",
+          "questionType": "single",
+          "options": [
+            "To accelerate the convergence rate of gradient descent",
+            "To prevent overfitting by randomly disabling neurons during training iterations",
+            "To automatically tune the learning rate hyperparameter",
+            "To expand the network's capacity to learn complex patterns"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "To prevent overfitting by randomly disabling neurons during training iterations",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "To prevent overfitting by randomly disabling neurons during training iterations",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Dropout randomly sets a fraction of neuron outputs to zero at each training step, preventing units from co-adapting too much and thereby reducing overfitting."
+        },
+        {
+          "questionId": "q_gen_1796226707295_3",
+          "question": "Why is a convolutional layer preferred over a fully connected layer for processing two-dimensional image data?",
+          "questionType": "single",
+          "options": [
+            "Convolutional layers require no activation functions",
+            "Convolutional layers preserve spatial hierarchies and drastically reduce the number of parameters",
+            "Convolutional layers guarantee zero training error",
+            "Convolutional layers eliminate the need for backpropagation"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "Convolutional layers preserve spatial hierarchies and drastically reduce the number of parameters",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "Convolutional layers preserve spatial hierarchies and drastically reduce the number of parameters",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Convolutional layers use weight sharing and local receptive fields, which preserve spatial information and use significantly fewer parameters than fully connected layers."
+        },
+        {
+          "questionId": "q_gen_1796226707295_4",
+          "question": "What happens to the gradient updates if the learning rate is set significantly too high during training?",
+          "questionType": "single",
+          "options": [
+            "The model converges much faster to the optimal solution",
+            "The loss function will smoothly approach zero without fluctuation",
+            "The optimization process may overshoot the minimum and fail to converge or diverge entirely",
+            "The gradients will automatically adjust to counteract the high learning rate"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "The optimization process may overshoot the minimum and fail to converge or diverge entirely",
+          "selectedIndices": [
+            3
+          ],
+          "selectedIndex": 3,
+          "selectedAnswer": "The gradients will automatically adjust to counteract the high learning rate",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "A learning rate that is too high causes gradient descent steps to be excessively large, potentially causing the weights to bounce back and forth across the loss landscape or diverge completely away from the minimum."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T15:51:47.298Z",
+      "updatedAt": "2026-12-02T15:51:47.298Z"
+    },
+    {
+      "id": "quiz_1796226683540_gv73",
+      "userId": "test_user_strict_quiz",
+      "topic": "Machine Learning",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 5,
+      "correct": 4,
+      "incorrect": 1,
+      "unanswered": 0,
+      "score": 4,
+      "accuracy": 80,
+      "scorePercent": 80,
+      "isWeak": false,
+      "thresholdUsed": 60,
+      "durationSec": 0,
+      "answers": [
+        {
+          "questionId": "q_gen_1796226683537_0",
+          "question": "Which of the following regularization techniques adds a penalty proportional to the absolute value of the model coefficients, potentially driving some coefficients to zero?",
+          "questionType": "single",
+          "options": [
+            "Ridge regularization (L2)",
+            "Lasso regularization (L1)",
+            "Elastic Net regularization",
+            "Dropout regularization"
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "Lasso regularization (L1)",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "Lasso regularization (L1)",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "Lasso (L1) regularization adds the absolute values of the coefficients as a penalty term to the loss function, which performs feature selection by shrinking less important feature coefficients completely to zero."
+        },
+        {
+          "questionId": "q_gen_1796226683537_1",
+          "question": "In the context of evaluating a classification model, what does the Receiver Operating Characteristic (ROC) curve plot?",
+          "questionType": "single",
+          "options": [
+            "True Positive Rate against False Positive Rate",
+            "Precision against Recall",
+            "Accuracy against Learning Rate",
+            "True Negative Rate against False Negative Rate"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "True Positive Rate against False Positive Rate",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "True Positive Rate against False Positive Rate",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The ROC curve illustrates the diagnostic ability of a binary classifier system by plotting the True Positive Rate (Sensitivity) on the y-axis against the False Positive Rate (1 - Specificity) on the x-axis across various threshold settings."
+        },
+        {
+          "questionId": "q_gen_1796226683537_2",
+          "question": "Why is the vanishing gradient problem particularly challenging when training deep neural networks?",
+          "questionType": "single",
+          "options": [
+            "It causes the model to overfit the training dataset immediately.",
+            "It prevents weights in the earlier layers from updating effectively, halting network learning.",
+            "It exponentially increases the computational time required per epoch.",
+            "It restricts the model to only handle categorical features."
+          ],
+          "correctIndices": [
+            1
+          ],
+          "correctIndex": 1,
+          "correctAnswer": "It prevents weights in the earlier layers from updating effectively, halting network learning.",
+          "selectedIndices": [
+            1
+          ],
+          "selectedIndex": 1,
+          "selectedAnswer": "It prevents weights in the earlier layers from updating effectively, halting network learning.",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "As gradients are backpropagated through many layers using the chain rule, activation functions like sigmoid or tanh yield derivatives smaller than 1, causing gradients to shrink exponentially and preventing early layers from learning."
+        },
+        {
+          "questionId": "q_gen_1796226683537_3",
+          "question": "Which unsupervised machine learning algorithm groups data points into a predefined number of clusters by iteratively updating centroid locations based on mean values?",
+          "questionType": "single",
+          "options": [
+            "DBSCAN",
+            "Principal Component Analysis",
+            "K-Means Clustering",
+            "Random Forest"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "K-Means Clustering",
+          "selectedIndices": [
+            2
+          ],
+          "selectedIndex": 2,
+          "selectedAnswer": "K-Means Clustering",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "K-Means is an iterative clustering algorithm that partitions a dataset into K distinct clusters by assigning data points to the nearest cluster mean (centroid) and then recomputing the centroids."
+        },
+        {
+          "questionId": "q_gen_1796226683537_4",
+          "question": "What is the primary purpose of applying Principal Component Analysis (PCA) to a machine learning dataset?",
+          "questionType": "single",
+          "options": [
+            "To handle missing data values through imputation",
+            "To convert unstructured text data into numerical vectors",
+            "To reduce dimensionality while retaining maximum variance",
+            "To optimize hyperparameter values automatically"
+          ],
+          "correctIndices": [
+            2
+          ],
+          "correctIndex": 2,
+          "correctAnswer": "To reduce dimensionality while retaining maximum variance",
+          "selectedIndices": [
+            3
+          ],
+          "selectedIndex": 3,
+          "selectedAnswer": "To optimize hyperparameter values automatically",
+          "isCorrect": false,
+          "isUnanswered": false,
+          "explanation": "PCA is a linear dimensionality reduction technique that transforms correlated features into a smaller set of uncorrelated variables called principal components, capturing as much variance in the data as possible."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T15:51:23.540Z",
+      "updatedAt": "2026-12-02T15:51:23.540Z"
+    },
+    {
+      "id": "quiz_1796217033336_143s",
+      "userId": "usr_1796216982737_cu4i",
+      "topic": "Java",
+      "subject": "General",
+      "difficulty": "medium",
+      "quizMode": "practice",
+      "total": 3,
+      "correct": 1,
+      "incorrect": 0,
+      "unanswered": 2,
+      "score": 1,
+      "accuracy": 33.3,
+      "scorePercent": 33.3,
+      "isWeak": true,
+      "thresholdUsed": 60,
+      "durationSec": 65,
+      "answers": [
+        {
+          "questionId": "q_0",
+          "question": "What is the foundational definition and operational scope of Java?",
+          "questionType": "single",
+          "options": [
+            "An isolated procedural convention with no application beyond historical manuscripts",
+            "A secondary peripheral anomaly that does not influence core behavior",
+            "An arbitrary collection of unverified conjectures lacking empirical validation",
+            "The systematic principles, validated frameworks, and governing rules that define Java"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "An isolated procedural convention with no application beyond historical manuscripts",
+          "selectedIndices": [
+            0
+          ],
+          "selectedIndex": 0,
+          "selectedAnswer": "An isolated procedural convention with no application beyond historical manuscripts",
+          "isCorrect": true,
+          "isUnanswered": false,
+          "explanation": "The correct answer is \"An isolated procedural convention with no application beyond historical manuscripts\"."
+        },
+        {
+          "questionId": "q_1",
+          "question": "When analyzing systems governed by Java, what is the critical initial step?",
+          "questionType": "single",
+          "options": [
+            "Omitting extreme asymptotic states and edge-case exceptions",
+            "Formulating explicit boundary conditions, defining known parameters, and isolating the primary target variables",
+            "Immediately calculating intermediate values without verifying input constraints",
+            "Assuming all variables scale linearly regardless of domain restrictions"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "Omitting extreme asymptotic states and edge-case exceptions",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"Omitting extreme asymptotic states and edge-case exceptions\"."
+        },
+        {
+          "questionId": "q_2",
+          "question": "Which governing invariant must be preserved across transformations in Java?",
+          "questionType": "single",
+          "options": [
+            "Complete independence from governing conservation or physical laws",
+            "Arbitrary fluctuations in dimensional units during intermediate phases",
+            "Irreversible corruption of baseline input invariants",
+            "State consistency and conservation of fundamental properties across operational transitions"
+          ],
+          "correctIndices": [
+            0
+          ],
+          "correctIndex": 0,
+          "correctAnswer": "Complete independence from governing conservation or physical laws",
+          "selectedIndices": [],
+          "selectedIndex": null,
+          "selectedAnswer": "Unanswered",
+          "isCorrect": false,
+          "isUnanswered": true,
+          "explanation": "The correct answer is \"Complete independence from governing conservation or physical laws\"."
+        }
+      ],
+      "recommendationId": null,
+      "revisionTaskId": null,
+      "isFollowUp": false,
+      "parentAttemptId": null,
+      "createdAt": "2026-12-02T13:10:33.336Z",
+      "updatedAt": "2026-12-02T13:10:33.336Z"
+    },
     {
       "id": "quiz_1795338359981_78f8",
       "userId": "usr_1795338359430_7xcb",
@@ -946,6 +2457,108 @@
   ],
   "activeStudySessions": [
     {
+      "id": "sess_act_1796667831981_0w70",
+      "userId": "usr_1796667831575_1lho",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-12-07T18:23:52.063Z",
+      "pausedAt": null,
+      "endedAt": "2026-12-07T18:23:52.096Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-12-07T18:23:51.982Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1796667510195_lwx4",
+      "userId": "usr_1796667510091_42ef",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-12-07T18:18:30.249Z",
+      "pausedAt": null,
+      "endedAt": "2026-12-07T18:18:30.265Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-12-07T18:18:30.195Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1796665944650_d3ml",
+      "userId": "usr_1796665944499_z725",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-12-07T17:52:24.689Z",
+      "pausedAt": null,
+      "endedAt": "2026-12-07T17:52:24.711Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-12-07T17:52:24.650Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1796229040473_z5bb",
+      "userId": "usr_1796229040363_c8vq",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-12-02T16:30:40.524Z",
+      "pausedAt": null,
+      "endedAt": "2026-12-02T16:30:40.542Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-12-02T16:30:40.473Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1796228578355_3fvp",
+      "userId": "usr_1796228578242_touc",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-12-02T16:22:58.384Z",
+      "pausedAt": null,
+      "endedAt": "2026-12-02T16:22:58.400Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-12-02T16:22:58.355Z",
+      "duration": 1800
+    },
+    {
+      "id": "sess_act_1796216982846_xm0w",
+      "userId": "usr_1796216982737_cu4i",
+      "subject": "Data Structures",
+      "topic": "AVL Trees",
+      "taskId": null,
+      "plannedDurationMinutes": 30,
+      "activeDurationSeconds": 1800,
+      "elapsedSecondsBeforePause": 0,
+      "status": "completed",
+      "startedAt": "2026-12-02T13:09:42.884Z",
+      "pausedAt": null,
+      "endedAt": "2026-12-02T13:09:42.901Z",
+      "notes": "Completed AVL Trees tree rotations",
+      "date": "2026-12-02T13:09:42.846Z",
+      "duration": 1800
+    },
+    {
       "id": "sess_act_1795338359715_qhpr",
       "userId": "usr_1795338359430_7xcb",
       "subject": "Data Structures",
@@ -1369,6 +2982,82 @@
       "notes": "",
       "date": "2026-11-22T05:51:29.007Z",
       "duration": 0
+    }
+  ],
+  "subscriptions": [
+    {
+      "_id": "sub_1796667525520_wk3g",
+      "userId": "usr_1796667510091_42ef",
+      "planId": "free",
+      "billingCycle": "monthly",
+      "status": "active",
+      "currentPeriodStart": "2026-12-07T18:18:45.520Z",
+      "currentPeriodEnd": null,
+      "cancelAtPeriodEnd": false,
+      "cancelledAt": null,
+      "scheduledPlanId": null,
+      "scheduledBillingCycle": null,
+      "gateway": "none",
+      "lastOrderId": null,
+      "lastPaymentId": null,
+      "pendingOrderId": null,
+      "pendingPlanId": null,
+      "pendingBillingCycle": null,
+      "metadata": {},
+      "createdAt": "2026-12-07T18:18:45.520Z",
+      "updatedAt": "2026-12-07T18:18:45.520Z"
+    },
+    {
+      "_id": "sub_1796667841434_cmo8",
+      "userId": "usr_1796667831575_1lho",
+      "planId": "free",
+      "billingCycle": "monthly",
+      "status": "active",
+      "currentPeriodStart": "2026-12-07T18:24:01.433Z",
+      "currentPeriodEnd": null,
+      "cancelAtPeriodEnd": false,
+      "cancelledAt": null,
+      "scheduledPlanId": null,
+      "scheduledBillingCycle": null,
+      "gateway": "none",
+      "lastOrderId": null,
+      "lastPaymentId": null,
+      "pendingOrderId": null,
+      "pendingPlanId": null,
+      "pendingBillingCycle": null,
+      "metadata": {},
+      "createdAt": "2026-12-07T18:24:01.434Z",
+      "updatedAt": "2026-12-07T18:24:01.434Z"
+    }
+  ],
+  "usageRecords": [
+    {
+      "_id": "usage_1796667525522_95j2",
+      "userId": "usr_1796667510091_42ef",
+      "periodKey": "2026-12",
+      "periodStart": "2026-12-01T00:00:00.000Z",
+      "periodEnd": "2027-01-01T00:00:00.000Z",
+      "aiNotes": 0,
+      "aiChat": 0,
+      "aiQuiz": 0,
+      "documentUploads": 0,
+      "processedKeys": [],
+      "createdAt": "2026-12-07T18:18:45.522Z",
+      "updatedAt": "2026-12-07T18:18:45.522Z"
+    },
+    {
+      "_id": "usage_1796667841447_8786",
+      "userId": "usr_1796667831575_1lho",
+      "periodKey": "2026-12",
+      "periodStart": "2026-12-01T00:00:00.000Z",
+      "periodEnd": "2027-01-01T00:00:00.000Z",
+      "aiNotes": 0,
+      "aiChat": 0,
+      "aiQuiz": 1,
+      "documentUploads": 0,
+      "processedKeys": [],
+      "createdAt": "2026-12-07T18:24:01.447Z",
+      "updatedAt": "2026-12-07T18:24:14.716Z"
     }
   ]
 }

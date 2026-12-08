@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
+import { requireEntitlement } from "../middleware/entitlements.js";
 import { completeAI } from "../lib/ai.js";
 import ChatSession from "../models/ChatSession.js";
 import RAGChatSession from "../models/RAGChatSession.js";
@@ -66,7 +67,7 @@ router.patch("/sessions/:id/bookmark", async (req, res) => {
   }
 });
 
-router.post("/send", async (req, res) => {
+router.post("/send", requireEntitlement("aiChat"), async (req, res) => {
   try {
     const { message, sessionId } = req.body;
     if (!message || typeof message !== "string") {
@@ -100,6 +101,7 @@ router.post("/send", async (req, res) => {
     session.messages.push({ role: "user", content: message, ts: new Date() });
     session.messages.push({ role: "assistant", content: reply, ts: new Date() });
     await session.save();
+    await req.consumeEntitlement?.();
 
     res.json({ reply, sessionId: session._id });
   } catch (e) {

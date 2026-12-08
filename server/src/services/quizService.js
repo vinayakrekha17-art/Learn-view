@@ -16,6 +16,259 @@ import {
 import { retrieveRelevantChunks } from "../lib/ragEngine.js";
 import { localStore } from "../lib/localStore.js";
 
+const QUIZ_TOPIC_STOPWORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "into",
+  "about",
+  "what",
+  "how",
+  "why",
+  "basics",
+  "basic",
+  "core",
+  "concepts",
+  "concept",
+  "introduction",
+  "intro",
+  "overview",
+  "quiz",
+  "practice",
+  "topic",
+  "subject",
+  "fundamentals",
+  "fundamental",
+  "principles",
+  "principle",
+  "in",
+  "of",
+  "to",
+  "on",
+  "vs",
+  "or",
+  "a",
+  "an",
+]);
+
+const QUIZ_DOMAIN_PROFILES = [
+  {
+    id: "java_oop",
+    group: "java_oop",
+    triggers: ["java", "inheritance", "polymorphism", "encapsulation", "abstraction", "jvm", "jdk", "oop", "object oriented", "object-oriented"],
+    concepts: [
+      "java", "jvm", "jdk", "extends", "implements", "super", "superclass", "subclass",
+      "override", "overriding", "overloading", "inheritance", "polymorphism", "encapsulation",
+      "abstract", "interface", "constructor", "class", "object", "final", "static", "protected",
+    ],
+    exclusiveMarkers: [/\bjava\b/, /\bjvm\b/, /\bjdk\b/, /\bextends\b/, /\bsuperclass\b/, /\bsubclass\b/, /\bmethod overriding\b/, /\bjava\.lang\b/],
+  },
+  {
+    id: "machine_learning",
+    group: "ai_ml",
+    triggers: ["machine learning", "ml", "supervised", "unsupervised", "reinforcement learning", "regression", "classification", "clustering"],
+    concepts: [
+      "machine learning", "supervised", "unsupervised", "reinforcement", "regression",
+      "classification", "clustering", "overfitting", "underfitting", "bias", "variance",
+      "training", "validation", "test set", "cross-validation", "gradient descent",
+      "decision tree", "random forest", "svm", "support vector", "k-means", "knn",
+      "naive bayes", "feature", "model", "label", "regularization", "precision",
+      "recall", "f1", "roc", "auc", "loss function", "hyperparameter", "ensemble",
+      "bagging", "boosting", "pca", "dataset", "algorithm",
+    ],
+    exclusiveMarkers: [/\boverfitting\b/, /\bunderfitting\b/, /\bcross-validation\b/, /\brandom forest\b/, /\bk-means\b/, /\bsupervised learning\b/, /\bunsupervised learning\b/],
+  },
+  {
+    id: "neural_networks",
+    group: "ai_ml",
+    triggers: ["neural network", "neural networks", "deep learning", "perceptron", "backpropagation", "cnn", "rnn", "transformer"],
+    concepts: [
+      "neural", "neuron", "perceptron", "activation", "relu", "sigmoid", "tanh",
+      "softmax", "backpropagation", "feedforward", "hidden layer", "weight", "bias",
+      "loss", "gradient", "epoch", "cnn", "convolutional", "rnn", "recurrent", "lstm",
+      "transformer", "attention", "mlp", "dropout", "batch normalization",
+      "vanishing gradient", "forward pass", "layer",
+    ],
+    exclusiveMarkers: [/\bbackpropagation\b/, /\bactivation function\b/, /\brelu\b/, /\bperceptron\b/, /\bhidden layer\b/, /\bvanishing gradient\b/],
+  },
+  {
+    id: "dbms_normalization",
+    group: "dbms",
+    triggers: ["dbms", "normalization", "normal form", "sql", "database", "relational", "bcnf", "acid", "indexing"],
+    concepts: [
+      "dbms", "database", "normalization", "normal form", "1nf", "2nf", "3nf", "bcnf",
+      "4nf", "5nf", "functional dependency", "partial dependency", "transitive dependency",
+      "candidate key", "superkey", "primary key", "foreign key", "anomaly", "insertion",
+      "deletion", "update anomaly", "redundancy", "decomposition", "lossless", "relational",
+      "relation", "table", "tuple", "attribute", "schema", "atomic", "sql", "acid",
+    ],
+    exclusiveMarkers: [/\b1nf\b/, /\b2nf\b/, /\b3nf\b/, /\bbcnf\b/, /\bnormal form\b/, /\btransitive dependency\b/, /\bpartial dependency\b/, /\bfunctional dependency\b/, /\bdbms\b/],
+  },
+  {
+    id: "python_functions",
+    group: "python",
+    triggers: ["python", "def", "decorator", "lambda", "generator", "recursion"],
+    concepts: [
+      "python", "def", "function", "return", "yield", "lambda", "parameter", "argument",
+      "args", "kwargs", "positional", "keyword", "default", "scope", "legb", "global",
+      "nonlocal", "closure", "decorator", "recursion", "docstring", "none", "callable",
+    ],
+    exclusiveMarkers: [/\bpython\b/, /\bdef\s+\w+\s*\(/, /\b\*\*kwargs\b/, /\b\*args\b/, /\bnonlocal\b/],
+  },
+  {
+    id: "os_deadlocks",
+    group: "os",
+    triggers: ["operating system", "operating systems", "deadlock", "deadlocks", "process", "scheduling", "semaphore", "mutex", "concurrency", "virtual memory", "paging"],
+    concepts: [
+      "operating system", "deadlock", "mutual exclusion", "hold and wait", "no preemption",
+      "circular wait", "coffman", "banker", "safe state", "unsafe state",
+      "resource allocation graph", "starvation", "livelock", "prevention", "avoidance",
+      "detection", "recovery", "preempt", "process", "thread", "lock", "mutex", "semaphore",
+    ],
+    exclusiveMarkers: [/\bcoffman\b/, /\bbanker'?s algorithm\b/, /\bcircular wait\b/, /\bhold and wait\b/, /\bno preemption\b/, /\bresource allocation graph\b/, /\bdeadlock\b/],
+  },
+  {
+    id: "computer_networks_tcpip",
+    group: "networks",
+    triggers: ["computer network", "computer networks", "tcp", "ip", "tcp/ip", "networking", "osi", "http", "routing", "dns"],
+    concepts: [
+      "tcp", "ip", "tcp/ip", "transport", "network layer", "application layer",
+      "internet layer", "link layer", "handshake", "three-way", "syn", "ack", "fin",
+      "congestion", "flow control", "sliding window", "udp", "http", "dns", "arp",
+      "icmp", "packet", "segment", "datagram", "port", "socket", "ipv4", "ipv6",
+      "subnet", "routing", "checksum", "reliable", "connection-oriented", "osi", "protocol",
+    ],
+    exclusiveMarkers: [/\btcp\/ip\b/, /\bthree-way handshake\b/, /\bosi model\b/, /\bsubnet mask\b/, /\bdatagram\b/, /\bicmp\b/, /\bsyn-ack\b/],
+  },
+];
+
+const GENERIC_TEMPLATE_PATTERNS = [
+  /is defined by formal principles,\s*structural consistency/i,
+  /governing invariant must be preserved/i,
+  /primary conceptual definition of/i,
+  /confusing theoretical average-case expectations with catastrophic/i,
+];
+
+function extractTopicTokens(topicText) {
+  const normalized = String(topicText || "").toLowerCase();
+  const rawTokens = normalized.split(/[\s,–\-:|()]+/).filter(Boolean);
+  const tokens = new Set();
+  for (const tok of rawTokens) {
+    for (const part of tok.split("/")) {
+      const cleaned = part.replace(/^[^a-z0-9+#]+|[^a-z0-9+#]+$/g, "");
+      if (cleaned.length >= 2 && !QUIZ_TOPIC_STOPWORDS.has(cleaned)) {
+        tokens.add(cleaned);
+      }
+    }
+    const whole = tok.replace(/^[^a-z0-9+#]+|[^a-z0-9+#]+$/g, "");
+    if (whole.length >= 2 && !QUIZ_TOPIC_STOPWORDS.has(whole)) {
+      tokens.add(whole);
+    }
+  }
+  return Array.from(tokens);
+}
+
+function buildTopicValidationContext(topicText) {
+  const lower = String(topicText || "").toLowerCase();
+  const tokens = extractTopicTokens(topicText);
+  const activeProfiles = QUIZ_DOMAIN_PROFILES.filter((profile) =>
+    profile.triggers.some((trig) => {
+      if (trig.includes(" ") || trig.includes("/") || trig.includes("-")) {
+        return lower.includes(trig);
+      }
+      return tokens.includes(trig) || new RegExp(`\\b${trig.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(lower);
+    })
+  );
+  const activeGroups = new Set(activeProfiles.map((p) => p.group));
+  const allowedConcepts = Array.from(new Set(activeProfiles.flatMap((p) => p.concepts)));
+  const forbiddenProfiles = QUIZ_DOMAIN_PROFILES.filter((p) => !activeGroups.has(p.group));
+  return { lower, tokens, activeProfiles, allowedConcepts, forbiddenProfiles };
+}
+
+function validateGeneratedQuestion(q, validationCtx) {
+  if (!q || typeof q.question !== "string" || !Array.isArray(q.options)) {
+    return { valid: false, reason: "Missing question text or options array" };
+  }
+
+  const questionText = q.question.trim();
+  if (questionText.length < 10) {
+    return { valid: false, reason: "Question text too short" };
+  }
+  if (GENERIC_TEMPLATE_PATTERNS.some((re) => re.test(questionText))) {
+    return { valid: false, reason: "Generic boilerplate template rejected" };
+  }
+
+  const uniqueOpts = Array.from(new Set(q.options.map((o) => String(o).trim()))).filter(Boolean);
+  if (uniqueOpts.length !== 4) {
+    return { valid: false, reason: `Expected 4 distinct options, got ${uniqueOpts.length}` };
+  }
+
+  let validIndex = findOptionIndex(q.correctIndex, uniqueOpts);
+  if (validIndex === -1 && q.correctAnswer !== undefined) {
+    validIndex = findOptionIndex(q.correctAnswer, uniqueOpts);
+  }
+  if (validIndex === -1 && q.correctOption !== undefined) {
+    validIndex = findOptionIndex(q.correctOption, uniqueOpts);
+  }
+  if (validIndex === -1 && q.answer !== undefined) {
+    validIndex = findOptionIndex(q.answer, uniqueOpts);
+  }
+  if (validIndex < 0 || validIndex > 3) {
+    return { valid: false, reason: "Unresolvable correctIndex" };
+  }
+
+  const explanationText =
+    typeof q.explanation === "string" && q.explanation.trim().length >= 5
+      ? q.explanation.trim()
+      : `The correct answer is "${uniqueOpts[validIndex]}".`;
+
+  const combined = `${questionText} ${uniqueOpts.join(" ")} ${explanationText}`.toLowerCase();
+
+  // Check for cross-domain leak (e.g. Java Inheritance appearing inside Machine Learning)
+  for (const fProfile of validationCtx.forbiddenProfiles) {
+    if (fProfile.exclusiveMarkers.some((marker) => marker.test(combined))) {
+      return {
+        valid: false,
+        reason: `Off-topic domain drift detected (${fProfile.id})`,
+      };
+    }
+  }
+
+  // Check positive topic/concept grounding
+  const matchesToken = validationCtx.tokens.some((tok) => {
+    if (tok.length >= 5) {
+      return combined.includes(tok.slice(0, 5));
+    }
+    return new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(combined);
+  });
+
+  const matchesDomainConcept =
+    validationCtx.allowedConcepts.length > 0 &&
+    validationCtx.allowedConcepts.some((c) => {
+      if (c.includes(" ") || c.includes("/") || c.includes("-")) {
+        return combined.includes(c);
+      }
+      return new RegExp(`\\b${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(combined);
+    });
+
+  if (validationCtx.activeProfiles.length > 0 && !matchesToken && !matchesDomainConcept) {
+    return { valid: false, reason: "Question lacks relevance to requested topic" };
+  }
+
+  return {
+    valid: true,
+    hasTokenOrConceptMatch: matchesToken || matchesDomainConcept,
+    normalized: {
+      question: questionText,
+      options: uniqueOpts,
+      correctIndex: validIndex,
+      explanation: explanationText,
+    },
+  };
+}
+
 export class QuizService {
   /**
    * Retrieves verified questions for a quiz.
@@ -434,29 +687,77 @@ Requirements:
     documentId = null,
   }) {
     const rawQuery = String(query || "").trim();
-    let resolvedSubject = subject ? subject.trim() : "";
-    let resolvedTopic = topic ? topic.trim() : "";
+    const rawSubject = subject ? String(subject).trim() : "";
+    const rawTopic = topic ? String(topic).trim() : "";
 
-    // Parse "Subject - Topic" or "Subject : Topic" format if present in search query
+    let resolvedSubject = "";
+    let resolvedTopic = "";
+
+    // Capture the exact searched input as primary source of topic scope.
     if (rawQuery) {
       const separatorMatch = rawQuery.match(/^([^\-–:]+)\s*[\-–:]\s*(.+)$/);
       if (separatorMatch) {
         resolvedSubject = separatorMatch[1].trim();
         resolvedTopic = separatorMatch[2].trim();
       } else {
-        if (!resolvedTopic) {
-          resolvedTopic = rawQuery;
+        resolvedTopic = rawQuery;
+        if (
+          rawSubject &&
+          rawSubject.toLowerCase() !== "general" &&
+          rawSubject.toLowerCase() !== rawQuery.toLowerCase()
+        ) {
+          resolvedSubject = rawSubject;
         }
+      }
+    } else {
+      resolvedTopic = rawTopic || rawSubject;
+      if (rawSubject && rawSubject.toLowerCase() !== "general") {
+        resolvedSubject = rawSubject;
       }
     }
 
-    if (!resolvedSubject) resolvedSubject = "Computer Science";
-    if (!resolvedTopic) resolvedTopic = "Core Concepts";
+    if (!resolvedTopic) {
+      throw new Error("A search query or topic is required to generate quiz questions.");
+    }
+
+    const displayTopic =
+      rawQuery ||
+      (resolvedSubject && resolvedSubject.toLowerCase() !== resolvedTopic.toLowerCase()
+        ? `${resolvedSubject} – ${resolvedTopic}`
+        : resolvedTopic);
 
     const n = Math.min(Math.max(Number(count) || 5, 1), 15);
-    const targetDifficulty = difficulty && difficulty !== "auto" ? difficulty : "medium";
+    let targetDifficulty = difficulty && difficulty !== "auto" ? difficulty : "medium";
+    let adaptiveReason = null;
 
-    // 1. Search uploaded study materials (DocumentChunk)
+    if (userId && (!difficulty || difficulty === "auto") && mongoose.connection.readyState === 1) {
+      try {
+        const escapedTopic = resolvedTopic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pastAttempt = await QuizAttempt.findOne({
+          userId,
+          topic: new RegExp(`^${escapedTopic}$`, "i"),
+        }).sort({ createdAt: -1 });
+
+        if (pastAttempt) {
+          if (pastAttempt.accuracy < 60) {
+            targetDifficulty = "easy";
+            adaptiveReason = `Adapted to Easy fundamentals based on prior assessment score of ${pastAttempt.accuracy}%.`;
+          } else if (pastAttempt.accuracy >= 80) {
+            targetDifficulty = "hard";
+            adaptiveReason = `Advanced to Hard conceptual challenge based on prior score of ${pastAttempt.accuracy}%.`;
+          } else {
+            targetDifficulty = "medium";
+            adaptiveReason = `Set to Standard Medium based on prior score of ${pastAttempt.accuracy}%.`;
+          }
+        }
+      } catch {
+        // Ignore adaptive lookup failure
+      }
+    }
+
+    const validationCtx = buildTopicValidationContext(displayTopic);
+
+    // 1. Search uploaded study materials (DocumentChunk) only if genuinely relevant to requested topic
     let matchingChunks = [];
     let materialStatus = {
       hasUploadedMaterial: false,
@@ -471,12 +772,17 @@ Requirements:
 
       const userChunks = await DocumentChunk.find(chunkFilter).lean();
       if (userChunks && userChunks.length > 0) {
-        matchingChunks = await retrieveRelevantChunks({
-          query: `${resolvedSubject} ${resolvedTopic}`,
+        const candidateChunks = await retrieveRelevantChunks({
+          query: displayTopic,
           chunks: userChunks,
           topK: 4,
-          minSimilarity: 0.12,
+          minSimilarity: 0.25,
           userId,
+        });
+
+        matchingChunks = candidateChunks.filter((c) => {
+          const textLower = String(c.text || "").toLowerCase();
+          return validationCtx.tokens.some((tok) => textLower.includes(tok));
         });
 
         if (matchingChunks.length > 0) {
@@ -493,179 +799,163 @@ Requirements:
       console.warn("[QuizService] Study material search warning:", chunkErr.message);
     }
 
-    // 2. Generate questions with Gemini
-    let generatedQuestions = [];
-    try {
-      let promptContext = "";
-      if (matchingChunks.length > 0) {
-        const contextText = matchingChunks
-          .map((c, idx) => `[EXCERPT ${idx + 1}] Source: ${c.documentName}, Page: ${c.pageNumber}\n${c.text}`)
-          .join("\n\n---\n\n");
+    let promptContext = "";
+    if (matchingChunks.length > 0) {
+      const contextText = matchingChunks
+        .map((c, idx) => `[EXCERPT ${idx + 1}] Source: ${c.documentName}, Page: ${c.pageNumber}\n${c.text}`)
+        .join("\n\n---\n\n");
 
-        promptContext = `Relevant Study Materials from Student's Uploaded Documents:\n${contextText}\n\n`;
-      }
+      promptContext = `Relevant Study Materials from Student's Uploaded Documents (use ONLY if directly about "${displayTopic}"):\n${contextText}\n\n`;
+    }
 
-      const promptUser = `${promptContext}Generate exactly ${n} multiple-choice questions for subject "${resolvedSubject}", topic/concept "${resolvedTopic}". Difficulty level: "${targetDifficulty}".
-Requirements:
-1. Each question must strictly test core concepts of "${resolvedTopic}" (at "${targetDifficulty}" difficulty).
-2. If study material excerpts were provided above, ensure the questions are directly grounded in that material.
-3. Provide exactly 4 plausible options for each question. Only one option must be unambiguously correct.
-4. "correctIndex" MUST be an integer between 0 and 3 matching the correct option.
-5. "explanation" MUST clearly explain why the correct option is right.
-6. Return strict JSON with shape: {"questions": [{"question": "...", "options": ["Option A", "Option B", "Option C", "Option D"], "correctIndex": 0, "explanation": "...", "difficulty": "${targetDifficulty}"}]}`;
+    const runStrictQuizGeneration = async (neededCount, correctionNote = "", temperature = 0.2) => {
+      const subjectLine = resolvedSubject ? `SUBJECT AREA: ${resolvedSubject}\n` : "";
+      const correctionBlock = correctionNote ? `\nCORRECTION REQUIRED:\n${correctionNote}\n` : "";
+      const promptUser = `${promptContext}You are an expert academic quiz generator.
+
+Generate exactly ${neededCount} multiple-choice questions exclusively about the following requested topic:
+
+TOPIC: ${displayTopic}
+${subjectLine}DIFFICULTY: ${targetDifficulty}
+
+Every question, answer option, correct answer, and explanation MUST be directly relevant to "${displayTopic}".
+
+STRICT RULES:
+- Do not introduce unrelated topics.
+- Do not switch to another programming language or subject unless explicitly named in TOPIC.
+- Do not reuse questions from previous quizzes.
+- Do not generate generic filler questions unrelated to the requested concept.
+- Do not assume a default subject (such as Java, DBMS, or Python) unless it is part of TOPIC.
+- Do not change the topic even if the user prompt is broad or short.
+- Stay 100% focused on "${displayTopic}" at "${targetDifficulty}" difficulty.
+${correctionBlock}
+FORMAT REQUIREMENTS:
+1. Provide exactly 4 distinct plausible options for each question, with only 1 unambiguously correct answer.
+2. "correctIndex" MUST be an integer from 0 to 3 matching the zero-based index of the correct option in "options".
+3. "explanation" MUST clearly explain why the correct option is right in the context of "${displayTopic}".
+4. Return strict JSON only with shape:
+{"questions": [{"question": "...", "options": ["Option A", "Option B", "Option C", "Option D"], "correctIndex": 0, "explanation": "...", "difficulty": "${targetDifficulty}"}]}`;
 
       const raw = await completeAI({
         system:
-          "You are an expert university examiner creating high-quality, concept-testing multiple-choice quiz questions. Return strict JSON only without any markdown wrap or extra commentary.",
+          "You are an expert university examiner creating strictly topic-scoped multiple-choice quiz questions. Never switch subjects or deviate from the requested TOPIC. Return valid JSON only without markdown fences or extra commentary.",
         user: promptUser,
         json: true,
+        temperature,
       });
 
       const cleanJson = String(raw || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
       const parsed = JSON.parse(cleanJson);
-      const list = parsed.questions || (Array.isArray(parsed) ? parsed : []);
+      return Array.isArray(parsed?.questions) ? parsed.questions : Array.isArray(parsed) ? parsed : [];
+    };
 
-      for (const q of list) {
-        if (q.question && Array.isArray(q.options) && q.options.length >= 2) {
-          const uniqueOpts = Array.from(new Set(q.options.map((o) => String(o).trim()))).filter(Boolean);
-          if (uniqueOpts.length >= 2) {
-            let validIndex = findOptionIndex(q.correctIndex, uniqueOpts);
-            if (validIndex === -1 && q.correctAnswer !== undefined) {
-              validIndex = findOptionIndex(q.correctAnswer, uniqueOpts);
-            }
-            if (validIndex === -1 && q.correctOption !== undefined) {
-              validIndex = findOptionIndex(q.correctOption, uniqueOpts);
-            }
-            if (validIndex === -1 && q.answer !== undefined) {
-              validIndex = findOptionIndex(q.answer, uniqueOpts);
-            }
-            if (validIndex === -1) {
-              validIndex = 0;
-            }
+    // 2. Generate and strictly validate topic relevance (with 1 corrective retry if off-topic/short)
+    const validatedPool = [];
+    const seenQuestions = new Set();
+    const rejectionReasons = [];
 
-            const cleanExplanation =
-              q.explanation && typeof q.explanation === "string" && q.explanation.trim()
-                ? q.explanation.trim()
-                : `The correct answer is "${uniqueOpts[validIndex]}".`;
+    const ingestCandidateList = (list) => {
+      let batchTokenMatchCount = 0;
+      const acceptedInBatch = [];
 
-            let qId = `q_gen_${Date.now()}_${generatedQuestions.length}`;
-            // Persist verified question to MongoDB so future queries or answer lookups find it
-            try {
-              if (mongoose.connection.readyState === 1) {
-                const createdDoc = await QuizQuestion.create({
-                  subject: resolvedSubject,
-                  topic: resolvedTopic,
-                  difficulty: targetDifficulty,
-                  question: q.question.trim(),
-                  options: uniqueOpts,
-                  correctIndex: validIndex,
-                  explanation: cleanExplanation,
-                  verified: true,
-                });
-                if (createdDoc && createdDoc._id) {
-                  qId = String(createdDoc._id);
-                }
-              }
-            } catch {
-              // Ignore duplicate question or connection warning
-            }
+      for (const item of list) {
+        const verdict = validateGeneratedQuestion(item, validationCtx);
+        if (!verdict.valid) {
+          rejectionReasons.push(verdict.reason);
+          continue;
+        }
+        const key = verdict.normalized.question.toLowerCase();
+        if (seenQuestions.has(key)) continue;
+        if (verdict.hasTokenOrConceptMatch) batchTokenMatchCount += 1;
+        acceptedInBatch.push(verdict.normalized);
+      }
 
-            generatedQuestions.push({
-              id: qId,
-              subject: resolvedSubject,
-              topic: resolvedTopic,
-              difficulty: targetDifficulty,
-              question: q.question.trim(),
-              options: uniqueOpts,
-              correctIndex: validIndex,
-              correctAnswer: uniqueOpts[validIndex],
-              explanation: cleanExplanation,
-              sourceReference: materialStatus.hasUploadedMaterial
-                ? `${materialStatus.sourceName}`
-                : "Standard Curriculum",
-            });
-          }
+      // For open/arbitrary topics outside known CS profiles, ensure the batch as a whole actually mentions the topic
+      if (
+        validationCtx.activeProfiles.length === 0 &&
+        acceptedInBatch.length > 0 &&
+        batchTokenMatchCount === 0
+      ) {
+        rejectionReasons.push(`Batch questions did not reference "${displayTopic}"`);
+        return;
+      }
+
+      for (const norm of acceptedInBatch) {
+        if (validatedPool.length >= n) break;
+        const key = norm.question.toLowerCase();
+        if (!seenQuestions.has(key)) {
+          seenQuestions.add(key);
+          validatedPool.push(norm);
         }
       }
+    };
+
+    try {
+      const attempt1 = await runStrictQuizGeneration(n, "", 0.2);
+      ingestCandidateList(attempt1);
     } catch (genErr) {
-      console.warn("[QuizService] Gemini search-based quiz generation failed:", genErr.message);
+      console.warn("[QuizService] Gemini strict quiz attempt 1 failed:", genErr.message);
+      rejectionReasons.push(genErr.message);
     }
 
-    // 3. Fallback to existing verified DB questions or curriculum generator if AI produced fewer
-    if (generatedQuestions.length < n) {
-      try {
-        const dbQuestions = await QuizQuestion.find({
-          subject: new RegExp(`^${resolvedSubject}$`, "i"),
-          topic: new RegExp(`^${resolvedTopic}$`, "i"),
-          verified: true,
-        }).lean();
+    if (validatedPool.length < n) {
+      const remaining = n - validatedPool.length;
+      const uniqueReasons = Array.from(new Set(rejectionReasons)).slice(0, 3).join("; ");
+      const correctionNote = uniqueReasons
+        ? `Previous output was rejected (${uniqueReasons}). Every single question MUST explicitly test "${displayTopic}" and nothing else.`
+        : `Generate fresh, strictly scoped questions exclusively testing "${displayTopic}".`;
 
-        for (const dbQ of dbQuestions) {
-          if (
-            generatedQuestions.length < n &&
-            !generatedQuestions.some((g) => g.question.toLowerCase() === dbQ.question.toLowerCase())
-          ) {
-            generatedQuestions.push({
-              id: String(dbQ._id),
-              subject: dbQ.subject,
-              topic: dbQ.topic,
-              difficulty: dbQ.difficulty || targetDifficulty,
-              question: dbQ.question,
-              options: dbQ.options,
-              correctIndex: dbQ.correctIndex,
-              correctAnswer: dbQ.options && dbQ.options[dbQ.correctIndex] ? dbQ.options[dbQ.correctIndex] : null,
-              explanation: dbQ.explanation,
-              sourceReference: "Verified Question Bank",
-            });
+      try {
+        const attempt2 = await runStrictQuizGeneration(remaining, correctionNote, 0.15);
+        ingestCandidateList(attempt2);
+      } catch (retryErr) {
+        console.warn("[QuizService] Gemini strict quiz retry failed:", retryErr.message);
+      }
+    }
+
+    if (validatedPool.length === 0) {
+      throw new Error(
+        `Could not generate verified quiz questions strictly for "${displayTopic}". Please check your topic and try again.`
+      );
+    }
+
+    const generatedQuestions = [];
+    for (const norm of validatedPool.slice(0, n)) {
+      let qId = `q_gen_${Date.now()}_${generatedQuestions.length}`;
+      try {
+        if (mongoose.connection.readyState === 1) {
+          const createdDoc = await QuizQuestion.create({
+            subject: resolvedSubject || resolvedTopic,
+            topic: resolvedTopic,
+            difficulty: targetDifficulty,
+            question: norm.question,
+            options: norm.options,
+            correctIndex: norm.correctIndex,
+            explanation: norm.explanation,
+            verified: true,
+          });
+          if (createdDoc && createdDoc._id) {
+            qId = String(createdDoc._id);
           }
         }
       } catch {
-        // ignore
+        // Ignore duplicate question or connection warning
       }
-    }
 
-    if (generatedQuestions.length < n) {
-      const fallbackList = generateFallbackVerifiedQuiz(resolvedTopic, n - generatedQuestions.length);
-      for (const fb of fallbackList) {
-        if (
-          generatedQuestions.length < n &&
-          !generatedQuestions.some((g) => g.question.toLowerCase() === fb.question.toLowerCase())
-        ) {
-          const fbOpts = fb.options || [];
-          const fbCIdx = typeof fb.correctIndex === "number" ? fb.correctIndex : 0;
-          let fbId = `q_fb_${Date.now()}_${generatedQuestions.length}`;
-          try {
-            if (mongoose.connection.readyState === 1) {
-              const doc = await QuizQuestion.create({
-                subject: resolvedSubject,
-                topic: resolvedTopic,
-                difficulty: targetDifficulty,
-                question: fb.question,
-                options: fbOpts,
-                correctIndex: fbCIdx,
-                explanation: fb.explanation || `The correct answer is "${fbOpts[fbCIdx]}".`,
-                verified: true,
-              });
-              if (doc && doc._id) fbId = String(doc._id);
-            }
-          } catch {
-            // ignore duplicate
-          }
-
-          generatedQuestions.push({
-            id: fbId,
-            subject: resolvedSubject,
-            topic: resolvedTopic,
-            difficulty: targetDifficulty,
-            question: fb.question,
-            options: fbOpts,
-            correctIndex: fbCIdx,
-            correctAnswer: fbOpts[fbCIdx],
-            explanation: fb.explanation,
-            sourceReference: "Core Academic Curriculum",
-          });
-        }
-      }
+      generatedQuestions.push({
+        id: qId,
+        subject: resolvedSubject || "",
+        topic: resolvedTopic,
+        difficulty: targetDifficulty,
+        question: norm.question,
+        options: norm.options,
+        correctIndex: norm.correctIndex,
+        correctAnswer: norm.options[norm.correctIndex],
+        explanation: norm.explanation,
+        sourceReference: materialStatus.hasUploadedMaterial
+          ? `${materialStatus.sourceName}`
+          : "Standard Curriculum",
+      });
     }
 
     const finalQuestions = generatedQuestions.slice(0, n);
@@ -689,10 +979,7 @@ Requirements:
       explanation: q.explanation || "No explanation available",
       sourceReference: q.sourceReference || "",
       difficulty: q.difficulty || targetDifficulty,
-      questionType:
-        q.options && q.options.length === 2 && q.options.some((o) => String(o).toLowerCase() === "true")
-          ? "true_false"
-          : "single",
+      questionType: "single",
     }));
 
     const tokenStr = Buffer.from(JSON.stringify(serverMeta)).toString("base64");
@@ -703,6 +990,7 @@ Requirements:
       difficulty: targetDifficulty,
       count: finalQuestions.length,
       materialStatus,
+      adaptiveReason,
       questions: clientSafeQuestions,
       _serverMeta: serverMeta,
       _token: tokenStr,

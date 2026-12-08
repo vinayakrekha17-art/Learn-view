@@ -1,9 +1,33 @@
 import { useState } from "react";
 import api from "../api/client";
-import studySenseStore from "../data/studySenseStore";
 import { BookOpen, Edit2, Trash2, AlertCircle } from "lucide-react";
 
-export default function SubjectManager({ subjects = [], onUpdate }) {
+function normalizeSubject(s, fallback = {}) {
+  const weeklyTarget =
+    s?.weeklyTarget != null && Number(s.weeklyTarget) > 0
+      ? Number(s.weeklyTarget)
+      : s?.targetDailyMinutes
+      ? Math.max(1, Math.round((Number(s.targetDailyMinutes) * 7) / 60))
+      : Number(fallback.weeklyTarget) || 5;
+  return {
+    id: s?._id || s?.id || fallback.id,
+    _id: s?._id || s?.id || fallback.id,
+    name: s?.name || fallback.name,
+    color: s?.color || fallback.color || "#6366f1",
+    weeklyTarget,
+    targetDailyMinutes: s?.targetDailyMinutes || Math.max(1, Math.round((weeklyTarget * 60) / 7)),
+    code: s?.code || "",
+    description: s?.description || "",
+  };
+}
+
+export default function SubjectManager({
+  subjects = [],
+  onUpdate,
+  onSubjectAdded,
+  onSubjectUpdated,
+  onSubjectDeleted,
+}) {
   const [newSubject, setNewSubject] = useState("");
   const [newColor, setNewColor] = useState("#6366f1");
   const [newTarget, setNewTarget] = useState(5);
@@ -21,6 +45,21 @@ export default function SubjectManager({ subjects = [], onUpdate }) {
       setError("Please enter a subject name.");
       return;
     }
+
+    const parsedTarget = Number(newTarget);
+    if (!Number.isFinite(parsedTarget) || parsedTarget < 1 || parsedTarget > 100) {
+      setError("Weekly target must be between 1 and 100 hours.");
+      return;
+    }
+
+    const duplicate = subjects.some(
+      (s) => s.name?.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      setError(`"${trimmed}" is already in your subjects list.`);
+      return;
+    }
+
     setError("");
     setSubmitting(true);
 
@@ -28,20 +67,22 @@ export default function SubjectManager({ subjects = [], onUpdate }) {
       const { data } = await api.post("/api/subjects", {
         name: trimmed,
         color: newColor,
-        weeklyTarget: Number(newTarget) || 5,
+        weeklyTarget: parsedTarget,
       });
 
-      // Also update local store
-      studySenseStore.addSubject({
-        id: data._id || data.id,
+      const created = normalizeSubject(data, {
         name: trimmed,
         color: newColor,
-        weeklyTarget: Number(newTarget) || 5,
+        weeklyTarget: parsedTarget,
       });
 
       setNewSubject("");
       setNewTarget(5);
-      onUpdate?.();
+      if (onSubjectAdded) {
+        onSubjectAdded(created);
+      } else {
+        onUpdate?.();
+      }
     } catch (err) {
       console.error("Failed to add subject:", err);
       setError(err.response?.data?.error || "Failed to add subject. Please try again.");
@@ -64,24 +105,43 @@ export default function SubjectManager({ subjects = [], onUpdate }) {
       setError("Subject name cannot be empty.");
       return;
     }
+
+    const parsedTarget = Number(editTarget);
+    if (!Number.isFinite(parsedTarget) || parsedTarget < 1 || parsedTarget > 100) {
+      setError("Weekly target must be between 1 and 100 hours.");
+      return;
+    }
+
+    const duplicate = subjects.some(
+      (s) => (s.id || s._id) !== id && s.name?.trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      setError(`Another subject named "${trimmed}" already exists.`);
+      return;
+    }
+
     setError("");
 
     try {
-      await api.put(`/api/subjects/${id}`, {
+      const { data } = await api.put(`/api/subjects/${id}`, {
         name: trimmed,
         color: editColor,
-        weeklyTarget: Number(editTarget) || 5,
+        weeklyTarget: parsedTarget,
       });
 
-      // Update local store
-      studySenseStore.updateSubject(id, {
+      const updated = normalizeSubject(data, {
+        id,
         name: trimmed,
         color: editColor,
-        weeklyTarget: Number(editTarget) || 5,
+        weeklyTarget: parsedTarget,
       });
 
       setEditingId(null);
-      onUpdate?.();
+      if (onSubjectUpdated) {
+        onSubjectUpdated(updated);
+      } else {
+        onUpdate?.();
+      }
     } catch (err) {
       console.error("Failed to update subject:", err);
       setError(err.response?.data?.error || "Failed to update subject.");
@@ -91,10 +151,14 @@ export default function SubjectManager({ subjects = [], onUpdate }) {
   const deleteSubject = async (id, name) => {
     if (!window.confirm(`Delete "${name}"? This won't delete past study logs.`)) return;
 
+    setError("");
     try {
       await api.delete(`/api/subjects/${id}`);
-      studySenseStore.deleteSubject(id);
-      onUpdate?.();
+      if (onSubjectDeleted) {
+        onSubjectDeleted(id);
+      } else {
+        onUpdate?.();
+      }
     } catch (err) {
       console.error("Failed to delete subject:", err);
       setError(err.response?.data?.error || "Failed to delete subject.");

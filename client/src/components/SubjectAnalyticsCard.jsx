@@ -91,7 +91,11 @@ export default function SubjectAnalyticsCard({ subjects = [] }) {
 
                 {/* Actual Time */}
                 <td className="py-3 px-3">
-                  <span className="font-bold text-slate-900 dark:text-white">{sub.studiedHours || 0}h</span>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {sub.totalSeconds > 0 && (sub.studiedHours || 0) === 0
+                      ? `${Math.max(1, Math.round(sub.totalSeconds / 60))}m`
+                      : `${sub.studiedHours || 0}h`}
+                  </span>
                   <span className="text-[11px] text-slate-400 block">
                     {sub.pctOfTotalStudyTime || 0}% of total
                   </span>

@@ -590,7 +590,7 @@ export default function Videos() {
                   <span>{activeVideo.publishedAt ? new Date(activeVideo.publishedAt).toLocaleDateString() : "Educational Lesson"}</span>
                   <span>•</span>
                   <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">
-                    StudySense Verified
+                    LearnView Verified
                   </span>
                 </div>
 
@@ -995,7 +995,7 @@ export default function Videos() {
                     </span>
                   </h1>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Watch university video lectures inside StudySense and capture structured personal notes side-by-side.
+                    Watch university video lectures inside LearnView and capture structured personal notes side-by-side.
                   </p>
                 </div>
               </div>
@@ -1203,7 +1203,7 @@ export default function Videos() {
               <Video className="w-8 h-8 mx-auto text-slate-400" />
               <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Search for educational videos above</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Videos will play directly inside StudySense AI with an interactive notes editor.
+                Videos will play directly inside LearnView with an interactive notes editor.
               </p>
             </div>
           )}

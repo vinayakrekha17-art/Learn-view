@@ -1,5 +1,109 @@
-import { useState } from "react";
+import { Component, useEffect, useId, useMemo, useState } from "react";
+import mermaid from "mermaid";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeRaw from "rehype-raw";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { Check, Copy, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { preprocessNotesMarkdown } from "../lib/mathMarkdown";
+
+export function sanitizeMermaidClient(src) {
+  const cleaned = String(src || "").trim();
+  const lines = cleaned.split(/\r?\n/);
+  const first = lines.find((l) => l.trim() && !l.trim().startsWith("%%"))?.trim() || "";
+  if (!first.startsWith("flowchart") && !first.startsWith("graph")) return cleaned;
+  return lines
+    .map((raw) => {
+      let line = raw.replace(/,\s*$/, "");
+      line = line.replace(/\|([^|\n]+)\|/g, (_, inner) => {
+        const t = inner.trim().replace(/^"|"$/g, "").replace(/"/g, "'");
+        return `|"${t}"|`;
+      });
+      line = line.replace(/\b([A-Za-z_][A-Za-z0-9_-]*)\[([^\]\n]+)\]/g, (full, id, inner) => {
+        const t = inner.trim();
+        if (!t || ['"', "[", "(", "/", "\\", "{"].includes(t[0])) return full;
+        if (/[():,'&#]/.test(t)) return `${id}["${t.replace(/"/g, "'")}"]`;
+        return full;
+      });
+      return line;
+    })
+    .join("\n");
+}
+
+export function MermaidBlock({ code }) {
+  const uid = useId().replace(/:/g, "_");
+  const [svg, setSvg] = useState("");
+  const [renderError, setRenderError] = useState("");
+  const [showSource, setShowSource] = useState(false);
+
+  const safeCode = useMemo(() => sanitizeMermaidClient(code), [code]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: isDark ? "dark" : "default",
+      flowchart: { htmlLabels: false },
+    });
+
+    mermaid
+      .render(`lv_mermaid_${uid}`, safeCode)
+      .then((res) => {
+        if (!cancelled) {
+          setSvg(res.svg || "");
+          setRenderError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setSvg("");
+          setRenderError(err?.message || "Invalid diagram syntax");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [safeCode, uid]);
+
+  return (
+    <div className="my-4 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/80 shadow-sm">
+      <div className="flex items-center justify-between px-3.5 py-2 bg-slate-100/90 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700/80 text-[11px] font-mono">
+        <span className="font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+          Mermaid Diagram
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowSource((v) => !v)}
+          className="px-2 py-0.5 rounded font-sans text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition"
+        >
+          {showSource ? "View Diagram" : "View Source"}
+        </button>
+      </div>
+      {showSource || renderError || !svg ? (
+        <div className="p-4 space-y-2">
+          {renderError && (
+            <div className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 px-2.5 py-1.5 rounded-lg">
+              Diagram preview unavailable ({renderError}). Showing source:
+            </div>
+          )}
+          <pre className="overflow-x-auto text-[12px] font-mono leading-relaxed text-slate-800 dark:text-slate-200">
+            <code>{safeCode}</code>
+          </pre>
+        </div>
+      ) : (
+        <div
+          className="p-4 overflow-x-auto flex justify-center [&_svg]:max-w-full [&_svg]:h-auto"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      )}
+    </div>
+  );
+}
 
 function CodeBlock({ language, code }) {
   const [copied, setCopied] = useState(false);
@@ -41,42 +145,6 @@ function CodeBlock({ language, code }) {
   );
 }
 
-function TableBlock({ rows }) {
-  if (!rows || rows.length === 0) return null;
-  const headerRow = rows[0];
-  const bodyRows = rows.slice(1);
-
-  return (
-    <div className="my-4 overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-xs">
-      <table className="w-full text-left text-xs sm:text-sm border-collapse">
-        <thead className="bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700">
-          <tr>
-            {headerRow.map((cell, idx) => (
-              <th key={idx} className="px-4 py-2.5 font-bold">
-                {renderInlineText(cell.trim())}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900/60">
-          {bodyRows.map((row, rIdx) => (
-            <tr
-              key={rIdx}
-              className={rIdx % 2 === 0 ? "bg-transparent" : "bg-slate-50/60 dark:bg-slate-800/30"}
-            >
-              {row.map((cell, cIdx) => (
-                <td key={cIdx} className="px-4 py-2 text-slate-800 dark:text-slate-200">
-                  {renderInlineText(cell.trim())}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function ImageBlock({ alt, src }) {
   const [hasError, setHasError] = useState(false);
 
@@ -109,406 +177,203 @@ function ImageBlock({ alt, src }) {
   );
 }
 
-export function renderInlineText(text) {
-  if (!text) return null;
+class MarkdownErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
 
-  const parts = [];
-  let remaining = text;
-  let keyIdx = 0;
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
 
-  while (remaining.length > 0) {
-    // 1. Inline Image: ![alt](url)
-    const imgMatch = remaining.match(/^!\[([^\]]*)\]\(([^)]+)\)/);
-    if (imgMatch) {
-      parts.push(
-        <span key={keyIdx++} className="block my-2">
-          <ImageBlock alt={imgMatch[1]} src={imgMatch[2]} />
-        </span>
-      );
-      remaining = remaining.slice(imgMatch[0].length);
-      continue;
-    }
-
-    // 2. Inline Code `code`
-    const codeMatch = remaining.match(/^`([^`]+)`/);
-    if (codeMatch) {
-      parts.push(
-        <code
-          key={keyIdx++}
-          className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60"
-        >
-          {codeMatch[1]}
-        </code>
-      );
-      remaining = remaining.slice(codeMatch[0].length);
-      continue;
-    }
-
-    // 3. Highlight <mark>text</mark> or ==text==
-    const markMatch =
-      remaining.match(/^<mark>([\s\S]*?)<\/mark>/i) ||
-      remaining.match(/^==([^=]+)==/);
-    if (markMatch) {
-      parts.push(
-        <mark
-          key={keyIdx++}
-          className="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-500/30 text-amber-950 dark:text-amber-200 font-semibold"
-        >
-          {markMatch[1]}
-        </mark>
-      );
-      remaining = remaining.slice(markMatch[0].length);
-      continue;
-    }
-
-    // 4. Bold **text**
-    const boldMatch = remaining.match(/^\*\*([^*]+)\*\*/);
-    if (boldMatch) {
-      parts.push(
-        <strong key={keyIdx++} className="font-extrabold text-slate-900 dark:text-white">
-          {boldMatch[1]}
-        </strong>
-      );
-      remaining = remaining.slice(boldMatch[0].length);
-      continue;
-    }
-
-    // 5. Italic *text* or _text_
-    const italicMatch = remaining.match(/^(\*|_)([^*_]+)\1/);
-    if (italicMatch) {
-      parts.push(
-        <em key={keyIdx++} className="italic text-slate-800 dark:text-slate-200">
-          {italicMatch[2]}
-        </em>
-      );
-      remaining = remaining.slice(italicMatch[0].length);
-      continue;
-    }
-
-    // 6. Underline <u>text</u>
-    const underlineMatch = remaining.match(/^<u>([\s\S]*?)<\/u>/i);
-    if (underlineMatch) {
-      parts.push(
-        <u key={keyIdx++} className="underline decoration-indigo-500 underline-offset-2">
-          {underlineMatch[1]}
-        </u>
-      );
-      remaining = remaining.slice(underlineMatch[0].length);
-      continue;
-    }
-
-    // 7. Strikethrough ~~text~~
-    const strikeMatch = remaining.match(/^~~([^~]+)~~/);
-    if (strikeMatch) {
-      parts.push(
-        <s key={keyIdx++} className="line-through text-slate-400 dark:text-slate-500">
-          {strikeMatch[1]}
-        </s>
-      );
-      remaining = remaining.slice(strikeMatch[0].length);
-      continue;
-    }
-
-    // 8. Markdown Link: [label](url)
-    const linkMatch = remaining.match(/^\[([^\]]+)\]\(([^)]+)\)/);
-    if (linkMatch) {
-      parts.push(
-        <a
-          key={keyIdx++}
-          href={linkMatch[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline inline-flex items-center gap-0.5"
-        >
-          {linkMatch[1]}
-          <ExternalLink className="w-3 h-3 inline" />
-        </a>
-      );
-      remaining = remaining.slice(linkMatch[0].length);
-      continue;
-    }
-
-    // Next match delimiter
-    const nextSpecial = remaining.search(/[`*!_~<=[]/);
-    if (nextSpecial === -1) {
-      parts.push(remaining);
-      break;
-    } else if (nextSpecial === 0) {
-      parts.push(remaining[0]);
-      remaining = remaining.slice(1);
-    } else {
-      parts.push(remaining.slice(0, nextSpecial));
-      remaining = remaining.slice(nextSpecial);
+  componentDidUpdate(prevProps) {
+    if (prevProps.content !== this.props.content && this.state.hasError) {
+      this.setState({ hasError: false });
     }
   }
 
-  return parts;
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="whitespace-pre-wrap text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+          {this.props.content}
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const markdownComponents = {
+  h1: ({ children }) => (
+    <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-5 mb-2 pb-1.5 border-b border-slate-200 dark:border-slate-800 tracking-tight">
+      {children}
+    </h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-300 mt-4 mb-1.5 tracking-tight">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mt-3 mb-1">
+      {children}
+    </h3>
+  ),
+  h4: ({ children }) => (
+    <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-300 mt-2.5 mb-1">
+      {children}
+    </h4>
+  ),
+  p: ({ children }) => (
+    <p className="text-slate-800 dark:text-slate-200 leading-relaxed font-normal my-2">
+      {children}
+    </p>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-extrabold text-slate-900 dark:text-white">{children}</strong>
+  ),
+  em: ({ children }) => (
+    <em className="italic text-slate-800 dark:text-slate-200">{children}</em>
+  ),
+  del: ({ children }) => (
+    <s className="line-through text-slate-400 dark:text-slate-500">{children}</s>
+  ),
+  mark: ({ children }) => (
+    <mark className="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-500/30 text-amber-950 dark:text-amber-200 font-semibold">
+      {children}
+    </mark>
+  ),
+  u: ({ children }) => (
+    <u className="underline decoration-indigo-500 underline-offset-2">{children}</u>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="my-3 p-3.5 rounded-r-xl border-l-4 border-indigo-600 dark:border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/40 text-slate-800 dark:text-indigo-200 text-xs sm:text-sm font-medium shadow-xs">
+      {children}
+    </blockquote>
+  ),
+  ul: ({ children }) => (
+    <ul className="my-2 space-y-1.5 pl-5 list-disc marker:text-indigo-600 dark:marker:text-indigo-400">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="my-2 space-y-1.5 pl-5 list-decimal marker:text-indigo-600 dark:marker:text-indigo-400 font-medium">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => (
+    <li className="text-slate-800 dark:text-slate-200 leading-normal">{children}</li>
+  ),
+  hr: () => <hr className="my-4 border-slate-200 dark:border-slate-800" />,
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline inline-flex items-center gap-0.5"
+    >
+      {children}
+      <ExternalLink className="w-3 h-3 inline" />
+    </a>
+  ),
+  img: ({ alt, src }) => <ImageBlock alt={alt} src={src} />,
+  table: ({ children }) => (
+    <div className="my-4 overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 shadow-xs">
+      <table className="w-full text-left text-xs sm:text-sm border-collapse">{children}</table>
+    </div>
+  ),
+  thead: ({ children }) => (
+    <thead className="bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700">
+      {children}
+    </thead>
+  ),
+  tbody: ({ children }) => (
+    <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900/60">
+      {children}
+    </tbody>
+  ),
+  tr: ({ children }) => (
+    <tr className="even:bg-slate-50/60 dark:even:bg-slate-800/30">{children}</tr>
+  ),
+  th: ({ children }) => <th className="px-4 py-2.5 font-bold">{children}</th>,
+  td: ({ children }) => (
+    <td className="px-4 py-2 text-slate-800 dark:text-slate-200">{children}</td>
+  ),
+  pre: ({ children }) => {
+    const child = Array.isArray(children) ? children[0] : children;
+    if (child && typeof child === "object" && child.props) {
+      const className = child.props.className || "";
+      const match = /language-([\w-]+)/.exec(className);
+      const lang = match ? match[1].toLowerCase() : "";
+      const rawCode = String(child.props.children || "").replace(/\n$/, "");
+      if (lang === "mermaid") {
+        return <MermaidBlock code={rawCode} />;
+      }
+      return <CodeBlock language={match ? match[1] : ""} code={rawCode} />;
+    }
+    return <pre className="p-4 overflow-x-auto text-xs font-mono">{children}</pre>;
+  },
+  code: ({ className, children, ...props }) => {
+    // If inside a block element or math-rendered span, keep clean inline code style
+    if (className && className.includes("language-")) {
+      return (
+        <code className={className} {...props}>
+          {children}
+        </code>
+      );
+    }
+    return (
+      <code
+        className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60"
+        {...props}
+      >
+        {children}
+      </code>
+    );
+  },
+};
+
+export function renderInlineText(text) {
+  if (!text) return null;
+  const processed = preprocessNotesMarkdown(String(text));
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[rehypeRaw, [rehypeKatex, { throwOnError: false, strict: false }]]}
+      components={{
+        ...markdownComponents,
+        p: ({ children }) => <>{children}</>,
+      }}
+    >
+      {processed}
+    </ReactMarkdown>
+  );
 }
 
 export default function MarkdownRenderer({ content = "" }) {
-  if (!content) return null;
+  const processedContent = useMemo(
+    () => preprocessNotesMarkdown(content),
+    [content]
+  );
 
-  const lines = String(content).replace(/\r\n/g, "\n").split("\n");
-  const blocks = [];
-  let i = 0;
-
-  while (i < lines.length) {
-    const line = lines[i];
-
-    // 1. Fenced Code Block
-    const codeFence = line.match(/^```(\w*)/);
-    if (codeFence) {
-      const language = codeFence[1] || "";
-      const codeLines = [];
-      i++;
-      while (i < lines.length && !lines[i].startsWith("```")) {
-        codeLines.push(lines[i]);
-        i++;
-      }
-      i++; // skip closing ```
-      blocks.push({
-        type: "code",
-        language,
-        code: codeLines.join("\n"),
-      });
-      continue;
-    }
-
-    // 2. Standalone Markdown Image on its own line: ![alt](src)
-    const imgMatch = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-    if (imgMatch) {
-      blocks.push({
-        type: "image",
-        alt: imgMatch[1],
-        src: imgMatch[2],
-      });
-      i++;
-      continue;
-    }
-
-    // 3. Headings (#, ##, ###, ####)
-    if (line.startsWith("#### ")) {
-      blocks.push({ type: "h4", text: line.slice(5) });
-      i++;
-      continue;
-    }
-    if (line.startsWith("### ")) {
-      blocks.push({ type: "h3", text: line.slice(4) });
-      i++;
-      continue;
-    }
-    if (line.startsWith("## ")) {
-      blocks.push({ type: "h2", text: line.slice(3) });
-      i++;
-      continue;
-    }
-    if (line.startsWith("# ")) {
-      blocks.push({ type: "h1", text: line.slice(2) });
-      i++;
-      continue;
-    }
-
-    // 4. Blockquote
-    if (line.startsWith("> ")) {
-      const quoteLines = [];
-      while (i < lines.length && lines[i].startsWith("> ")) {
-        quoteLines.push(lines[i].slice(2));
-        i++;
-      }
-      blocks.push({ type: "quote", text: quoteLines.join("\n") });
-      continue;
-    }
-
-    // 5. Markdown Table (contains | and header divider |---|)
-    if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
-      const tableLines = [];
-      while (i < lines.length && lines[i].trim().startsWith("|") && lines[i].trim().endsWith("|")) {
-        tableLines.push(lines[i].trim());
-        i++;
-      }
-      if (tableLines.length >= 2) {
-        // Parse rows and skip divider line (e.g. |---|---|)
-        const parsedRows = tableLines
-          .filter((tLine) => !/^[\|\s\-:]+$/.test(tLine))
-          .map((tLine) =>
-            tLine
-              .slice(1, -1)
-              .split("|")
-              .map((cell) => cell.trim())
-          );
-        if (parsedRows.length > 0) {
-          blocks.push({ type: "table", rows: parsedRows });
-          continue;
-        }
-      }
-    }
-
-    // 6. Bullet List item (- or *)
-    if (/^[\*\-]\s+/.test(line)) {
-      const listItems = [];
-      while (i < lines.length && /^[\*\-]\s+/.test(lines[i])) {
-        listItems.push(lines[i].replace(/^[\*\-]\s+/, ""));
-        i++;
-      }
-      blocks.push({ type: "bullet_list", items: listItems });
-      continue;
-    }
-
-    // 7. Numbered List item (1. )
-    if (/^\d+\.\s+/.test(line)) {
-      const listItems = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
-        listItems.push(lines[i].replace(/^\d+\.\s+/, ""));
-        i++;
-      }
-      blocks.push({ type: "numbered_list", items: listItems });
-      continue;
-    }
-
-    // 8. Horizontal Rule
-    if (/^(\-\-\-|\*\*\*|___)$/.test(line.trim())) {
-      blocks.push({ type: "hr" });
-      i++;
-      continue;
-    }
-
-    // 9. Empty line
-    if (!line.trim()) {
-      i++;
-      continue;
-    }
-
-    // 10. Regular paragraph
-    const pLines = [line];
-    i++;
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !lines[i].startsWith("#") &&
-      !lines[i].startsWith("```") &&
-      !lines[i].startsWith("> ") &&
-      !lines[i].trim().startsWith("|") &&
-      !/^[\*\-]\s+/.test(lines[i]) &&
-      !/^\d+\.\s+/.test(lines[i]) &&
-      !lines[i].trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
-    ) {
-      pLines.push(lines[i]);
-      i++;
-    }
-    blocks.push({ type: "p", text: pLines.join(" ") });
-  }
+  if (!processedContent) return null;
 
   return (
-    <div className="space-y-3 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-      {blocks.map((block, idx) => {
-        switch (block.type) {
-          case "code":
-            return <CodeBlock key={idx} language={block.language} code={block.code} />;
-
-          case "image":
-            return <ImageBlock key={idx} alt={block.alt} src={block.src} />;
-
-          case "table":
-            return <TableBlock key={idx} rows={block.rows} />;
-
-          case "h1":
-            return (
-              <h1
-                key={idx}
-                className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-5 mb-2 pb-1.5 border-b border-slate-200 dark:border-slate-800 tracking-tight"
-              >
-                {renderInlineText(block.text)}
-              </h1>
-            );
-
-          case "h2":
-            return (
-              <h2
-                key={idx}
-                className="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-300 mt-4 mb-1.5 tracking-tight flex items-center gap-1.5"
-              >
-                {renderInlineText(block.text)}
-              </h2>
-            );
-
-          case "h3":
-            return (
-              <h3
-                key={idx}
-                className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mt-3 mb-1"
-              >
-                {renderInlineText(block.text)}
-              </h3>
-            );
-
-          case "h4":
-            return (
-              <h4
-                key={idx}
-                className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-300 mt-2.5 mb-1"
-              >
-                {renderInlineText(block.text)}
-              </h4>
-            );
-
-          case "quote":
-            return (
-              <blockquote
-                key={idx}
-                className="my-3 p-3.5 rounded-r-xl border-l-4 border-indigo-600 dark:border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/40 text-slate-800 dark:text-indigo-200 text-xs sm:text-sm font-medium shadow-xs"
-              >
-                {renderInlineText(block.text)}
-              </blockquote>
-            );
-
-          case "bullet_list":
-            return (
-              <ul
-                key={idx}
-                className="my-2 space-y-1.5 pl-5 list-disc marker:text-indigo-600 dark:marker:text-indigo-400"
-              >
-                {block.items.map((item, liIdx) => (
-                  <li key={liIdx} className="text-slate-800 dark:text-slate-200 leading-normal">
-                    {renderInlineText(item)}
-                  </li>
-                ))}
-              </ul>
-            );
-
-          case "numbered_list":
-            return (
-              <ol
-                key={idx}
-                className="my-2 space-y-1.5 pl-5 list-decimal marker:text-indigo-600 dark:marker:text-indigo-400 font-medium"
-              >
-                {block.items.map((item, liIdx) => (
-                  <li key={liIdx} className="text-slate-800 dark:text-slate-200 leading-normal">
-                    {renderInlineText(item)}
-                  </li>
-                ))}
-              </ol>
-            );
-
-          case "hr":
-            return (
-              <hr
-                key={idx}
-                className="my-4 border-slate-200 dark:border-slate-800"
-              />
-            );
-
-          case "p":
-          default:
-            return (
-              <p
-                key={idx}
-                className="text-slate-800 dark:text-slate-200 leading-relaxed font-normal"
-              >
-                {renderInlineText(block.text)}
-              </p>
-            );
-        }
-      })}
-    </div>
+    <MarkdownErrorBoundary content={content}>
+      <div className="learnview-markdown space-y-2.5 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[
+            rehypeRaw,
+            [rehypeKatex, { throwOnError: false, strict: false }],
+          ]}
+          components={markdownComponents}
+        >
+          {processedContent}
+        </ReactMarkdown>
+      </div>
+    </MarkdownErrorBoundary>
   );
 }

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import api from "../api/client";
-import studySenseStore from "../data/studySenseStore";
 import { computeAnalytics } from "../analytics/analyticsEngine";
 import { generateInterpretations } from "../interpretation/interpretationLayer";
 import SubjectPieChart from "../components/charts/SubjectPieChart";
@@ -24,11 +23,12 @@ export default function Analytics() {
 
   const loadData = async () => {
     try {
-      const [subjectsRes, sessionsRes, quizRes, serverAnalyticsRes] = await Promise.allSettled([
+      const [subjectsRes, sessionsRes, quizRes, serverAnalyticsRes, goalsRes] = await Promise.allSettled([
         api.get("/api/subjects"),
-        api.get("/api/study/history"),
+        api.get("/api/study/history", { params: { limit: 1000 } }),
         api.get("/api/quiz/attempts"),
         api.get("/api/v1/analytics"),
+        api.get("/api/v1/goals"),
       ]);
 
       let subjects = [];
@@ -37,26 +37,37 @@ export default function Analytics() {
           id: s._id || s.id,
           name: s.name,
           color: s.color || "#6366f1",
-          weeklyTarget: Number(s.weeklyTarget) || 5,
+          weeklyTarget:
+            s.weeklyTarget != null && Number(s.weeklyTarget) > 0
+              ? Number(s.weeklyTarget)
+              : s.targetDailyMinutes
+              ? Math.max(1, Math.round((Number(s.targetDailyMinutes) * 7) / 60))
+              : 5,
         }));
-      } else {
-        subjects = studySenseStore.getSubjects();
       }
 
       let sessions = [];
       if (sessionsRes.status === "fulfilled" && Array.isArray(sessionsRes.value.data)) {
-        sessions = sessionsRes.value.data.map((sess) => ({
-          id: sess._id || sess.id,
-          subjectName: sess.subject,
-          duration: Number(sess.duration || sess.activeDurationSeconds) || 0,
-          date: sess.date || sess.createdAt,
-        }));
-      } else {
-        sessions = studySenseStore.getSessions();
+        sessions = sessionsRes.value.data
+          .filter(
+            (sess) =>
+              sess.status !== "abandoned" &&
+              sess.status !== "active" &&
+              sess.status !== "paused"
+          )
+          .map((sess) => ({
+            id: sess._id || sess.id,
+            subjectName: sess.subject,
+            duration: Number(sess.activeDurationSeconds || sess.duration) || 0,
+            status: sess.status || "completed",
+            date: sess.date || sess.createdAt,
+          }));
       }
 
+      let serverAnalyticPayload = null;
       if (serverAnalyticsRes.status === "fulfilled") {
-        setServerAnalytics(serverAnalyticsRes.value.data);
+        serverAnalyticPayload = serverAnalyticsRes.value.data;
+        setServerAnalytics(serverAnalyticPayload);
       }
 
       // Quiz analytics
@@ -91,9 +102,23 @@ export default function Analytics() {
         });
       }
 
-      const rawGoals = studySenseStore.getGoals();
-      const rawSettings = studySenseStore.getSettings();
-      const calculated = computeAnalytics(sessions, subjects, rawGoals, rawSettings);
+      const goalFromApi =
+        goalsRes.status === "fulfilled" && goalsRes.value.data?.goal
+          ? goalsRes.value.data.goal
+          : null;
+
+      const userSettings = {
+        weeklyGoalHours:
+          goalFromApi?.weeklyTargetHours ??
+          serverAnalyticPayload?.accomplishments?.weeklyTargetHours ??
+          0,
+        dailyGoalHours:
+          goalFromApi?.dailyTargetMinutes
+            ? Number((goalFromApi.dailyTargetMinutes / 60).toFixed(1))
+            : 4,
+      };
+
+      const calculated = computeAnalytics(sessions, subjects, [], userSettings);
       setAnalytics(calculated);
       setInterpretations(generateInterpretations(calculated));
     } catch (err) {
@@ -103,14 +128,12 @@ export default function Analytics() {
 
   useEffect(() => {
     loadData();
-    const unsub = studySenseStore.subscribe(loadData);
-    return unsub;
   }, []);
 
   if (!analytics) {
     return (
       <div className="p-12 text-center text-xs text-slate-400">
-        Loading StudySense Analytics…
+        Loading LearnView Analytics…
       </div>
     );
   }
@@ -118,6 +141,7 @@ export default function Analytics() {
   // Chart datasets
   const pieData = analytics.subjects.map((sub) => ({
     subject: sub.name,
+    color: sub.color,
     duration: sub.totalSeconds,
     percentage: sub.pctOfTotalStudyTime,
   }));
@@ -192,10 +216,16 @@ export default function Analytics() {
             <TrendingUp className="w-4 h-4 text-teal-600" />
           </div>
           <div className="mt-3 text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">
-            {analytics.weekly.isIncreasing ? `+${analytics.weekly.weekDiffHours}h` : `${analytics.weekly.weekDiffHours}h`}
+            {analytics.weekly.isIncreasing && Number(analytics.weekly.weekDiffHours) > 0
+              ? `+${analytics.weekly.weekDiffHours}h`
+              : `${analytics.weekly.weekDiffHours}h`}
           </div>
           <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            Vs {analytics.weekly.prevWeekTotalHours}h previous week ({analytics.weekly.weekPercentChange}%)
+            Vs {analytics.weekly.prevWeekTotalHours}h previous week (
+            {analytics.weekly.weekPercentChange !== null
+              ? `${analytics.weekly.weekPercentChange > 0 ? "+" : ""}${analytics.weekly.weekPercentChange}%`
+              : "N/A"}
+            )
           </p>
         </div>
 
@@ -211,7 +241,11 @@ export default function Analytics() {
             <span className="text-xs font-normal text-slate-400">Days</span>
           </div>
           <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            {analytics.weekly.activeDaysThisWeek >= 5 ? "Consistent spaced habit" : "Clustered/irregular sessions"}
+            {analytics.weekly.activeDaysThisWeek === 0
+              ? "No study days recorded this week"
+              : analytics.weekly.activeDaysThisWeek >= 5
+              ? "Consistent spaced habit"
+              : "Clustered/irregular sessions"}
           </p>
         </div>
       </div>
@@ -347,8 +381,10 @@ export default function Analytics() {
                 className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-red-200/80 dark:border-red-900/50 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
-                  <span>{wt.topicName}</span>
-                  <span className="text-red-600">{wt.latestAccuracy?.toFixed(1)}%</span>
+                  <span>{wt.topicName || wt.topic}</span>
+                  <span className="text-red-600">
+                    {(wt.latestAccuracy ?? wt.measuredAccuracy ?? 0).toFixed(1)}%
+                  </span>
                 </div>
                 <p className="mt-1 text-slate-600 dark:text-slate-300">{wt.reason}</p>
               </div>
@@ -477,7 +513,7 @@ export default function Analytics() {
             </p>
           </div>
           <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 self-start sm:self-auto">
-            {serverAnalytics?.actionEffectiveness?.effectivenessRate ?? 100}% Completion Rate
+            {serverAnalytics?.actionEffectiveness?.effectivenessRate ?? 0}% Completion Rate
           </span>
         </div>
 

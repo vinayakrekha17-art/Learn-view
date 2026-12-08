@@ -179,3 +179,4 @@ export function getNextStudyAction(recommendations = [], analytics = {}) {
     ruleName: candidate.ruleName
   };
 }
+

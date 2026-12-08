@@ -92,7 +92,7 @@ export function generateEvaluationTasks(analytics, recommendations) {
       correctAnswer: topRec ? topRec.reason : "To help students convert raw numbers into appropriate study decisions",
       explanation: topRec
         ? `The recommendation engine bases its suggestion on: "${topRec.reason}" with evidence: "${topRec.evidence}".`
-        : "Learn Weave investigates whether actionable feedback bridges the gap from study data to study action."
+        : "LearnView investigates whether actionable feedback bridges the gap from study data to study action."
     }
   ];
 }
